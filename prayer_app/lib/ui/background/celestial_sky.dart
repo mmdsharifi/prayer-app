@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../core/celestial_math.dart';
 import '../../core/scene_phase.dart';
+import 'ambient_loop.dart';
 
 class DynamicCelestialSky extends StatefulWidget {
   final ScenePhase phase;
@@ -21,26 +22,7 @@ class DynamicCelestialSky extends StatefulWidget {
   State<DynamicCelestialSky> createState() => _DynamicCelestialSkyState();
 }
 
-class _DynamicCelestialSkyState extends State<DynamicCelestialSky>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulseController;
-
-  @override
-  void initState() {
-    super.initState();
-    // 6-second slow breathing sine pulse for atmospheric corona
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
-
+class _DynamicCelestialSkyState extends State<DynamicCelestialSky> {
   @override
   Widget build(BuildContext context) {
     final position = CelestialTrajectoryCalculator.calculate(
@@ -52,15 +34,17 @@ class _DynamicCelestialSkyState extends State<DynamicCelestialSky>
     final moonPhase = MoonPhaseCalculator.calculate(widget.hijriDay);
 
     return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _pulseController,
-        builder: (context, child) {
+      // 6-second slow breathing pulse for the atmospheric corona.
+      child: AmbientLoop(
+        period: const Duration(seconds: 6),
+        reverse: true,
+        builder: (context, pulse) {
           return CustomPaint(
             size: Size.infinite,
             painter: CelestialPainter(
               position: position,
               moonPhase: moonPhase,
-              pulse: _pulseController.value,
+              pulse: pulse,
               phase: widget.phase,
             ),
           );

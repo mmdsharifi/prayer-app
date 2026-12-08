@@ -1,3 +1,3 @@
 - Run `flutter analyze` and `flutter test` inside `prayer_app`, not the repository root.
-- Build the web app with `flutter build web --release --base-href` set to the repository name, as CI does.
+- Build the web app as CI does: `flutter build web --release --base-href /prayer-app/ --wasm --no-web-resources-cdn --pwa-strategy=none`, then `node tool/postbuild_web.mjs` (stamps the offline service worker `sw.js`). Serve locally with `node tool/serve_web.mjs`.
 - Check the plan files in `prayer_app/plans/` before changing the refresh button or verse carousel animations.

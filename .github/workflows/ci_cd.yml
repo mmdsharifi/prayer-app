@@ -68,7 +68,9 @@ jobs:
 
       - name: Build Web Application
         working-directory: prayer_app
-        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+        run: |
+          flutter build web --release --base-href "/${{ github.event.repository.name }}/" --wasm --no-web-resources-cdn --pwa-strategy=none
+          node tool/postbuild_web.mjs
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

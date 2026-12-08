@@ -6,6 +6,7 @@ import '../../core/prayer_schedule.dart';
 import '../../core/theme_resolution.dart';
 import '../../data/islamic_data_repository.dart';
 import '../../platform/desktop_integration.dart';
+import '../../platform/splash/splash.dart';
 import '../azkar/azkar_view.dart';
 import '../background/scene_backdrop.dart';
 import '../design/design_system.dart';
@@ -63,6 +64,7 @@ class _DashboardState extends State<Dashboard> {
       if (mounted) setState(() {});
     });
     _loadWeather();
+    WidgetsBinding.instance.addPostFrameCallback((_) => hideWebSplash());
   }
 
   @override

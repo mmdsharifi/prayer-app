@@ -4,8 +4,20 @@
     {
       "name": "prayer-web",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd prayer_app && flutter run -d web-server --web-port 8765 --web-hostname localhost"],
+      "runtimeArgs": [
+        "-c",
+        "cd prayer_app && flutter run -d web-server --web-port 8765 --web-hostname localhost"
+      ],
       "port": 8765
+    },
+    {
+      "name": "prayer-web-release",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "prayer_app/tool/serve_web.mjs",
+        "5055"
+      ],
+      "port": 5055
     }
   ]
 }

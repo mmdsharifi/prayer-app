@@ -18,40 +18,30 @@ class LiveClockWidget extends StatefulWidget {
   State<LiveClockWidget> createState() => _LiveClockWidgetState();
 }
 
-class _LiveClockWidgetState extends State<LiveClockWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animController;
-  late Animation<double> _colonOpacity;
+class _LiveClockWidgetState extends State<LiveClockWidget> {
   Timer? _timer;
   late DateTime _currentTime;
+  bool _colonOn = true;
 
   @override
   void initState() {
     super.initState();
     _currentTime = widget.fixedTime ?? DateTime.now();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 450),
-    )..repeat(reverse: true);
-    _colonOpacity = Tween<double>(begin: 0.15, end: 1.0).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
-    );
-
-    if (widget.fixedTime == null) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) {
-          setState(() {
-            _currentTime = DateTime.now();
-          });
-        }
+    // One tick per second: blink the colon and (when live) advance the time.
+    // A discrete blink costs one frame per second instead of a 60fps pulse.
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      setState(() {
+        if (widget.fixedTime == null) _currentTime = DateTime.now();
+        _colonOn = reduceMotion || !_colonOn;
       });
-    }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _animController.dispose();
     super.dispose();
   }
 
@@ -83,8 +73,8 @@ class _LiveClockWidgetState extends State<LiveClockWidget>
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          FadeTransition(
-            opacity: _colonOpacity,
+          Opacity(
+            opacity: _colonOn ? 1.0 : 0.25,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Text(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/scene_phase.dart';
+import 'ambient_loop.dart';
 
 class AmbientParticles extends StatefulWidget {
   final ScenePhase phase;
@@ -10,33 +11,14 @@ class AmbientParticles extends StatefulWidget {
   State<AmbientParticles> createState() => AmbientParticlesState();
 }
 
-class AmbientParticlesState extends State<AmbientParticles>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
+class AmbientParticlesState extends State<AmbientParticles> {
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) => CustomPaint(
-        painter: _ParticlesPainter(
-          t: _ctrl.value,
-          phase: widget.phase,
+    return RepaintBoundary(
+      child: AmbientLoop(
+        period: const Duration(seconds: 16),
+        builder: (context, t) => CustomPaint(
+          painter: _ParticlesPainter(t: t, phase: widget.phase),
         ),
       ),
     );

@@ -14,7 +14,6 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: isDark ? Brightness.dark : Brightness.light,
       fontFamily: 'Estedad',
-      fontFamilyFallback: const ['Vazirmatn'],
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.transparent,
       splashColor: c.splash,

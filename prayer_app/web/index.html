@@ -20,6 +20,32 @@
 
   <title>اذکار من — یادآور معنوی و اوقات شرعی</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Start the big downloads right away, in parallel with flutter_bootstrap.js.
+       Mirrors the Flutter loader's choice: WasmGC -> dart2wasm + skwasm, else dart2js + CanvasKit. -->
+  <script>
+    (function () {
+      var gc = false;
+      try { gc = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0])); } catch (e) {}
+      var chromium = typeof Intl.v8BreakIterator !== 'undefined' && typeof Intl.Segmenter !== 'undefined' &&
+        typeof ImageDecoder !== 'undefined';
+      function preload(href, as) {
+        var l = document.createElement('link');
+        l.rel = as === 'module' ? 'modulepreload' : 'preload';
+        if (as !== 'module') l.as = as;
+        if (as === 'fetch') l.crossOrigin = 'anonymous';
+        l.href = href;
+        document.head.appendChild(l);
+      }
+      if (gc) {
+        preload('main.dart.wasm', 'fetch');
+        preload('main.dart.mjs', 'module');
+        preload('canvaskit/' + (chromium ? 'skwasm' : 'skwasm_heavy') + '.wasm', 'fetch');
+      } else {
+        preload('main.dart.js', 'script');
+        preload(chromium ? 'canvaskit/chromium/canvaskit.wasm' : 'canvaskit/canvaskit.wasm', 'fetch');
+      }
+    })();
+  </script>
   <style>
     html, body {
       margin: 0;
@@ -32,9 +58,51 @@
       text-rendering: optimizeLegibility;
       overflow: hidden;
     }
+    /* Instant splash: painted before any JS/WASM loads, removed on Flutter's first frame. */
+    #splash {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: linear-gradient(180deg, #0B1638 0%, #111d44 45%, #070D1A 100%);
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      transition: opacity 320ms cubic-bezier(.33,1,.68,1);
+    }
+    #splash .moon {
+      width: 46px; height: 46px; border-radius: 50%;
+      box-shadow: inset -11px 3px 0 0 #FDE68A;
+      filter: drop-shadow(0 0 14px rgba(253,230,138,.45));
+      animation: glow 2.4s ease-in-out infinite;
+    }
+    #splash h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.2px; }
+    #splash p { margin: 0; font-size: 13px; color: #94A3B8; }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    @keyframes glow { 50% { opacity: .65; } }
+    @media (prefers-color-scheme: light) {
+      html, body { background-color: #E0F2FE; }
+      #splash { background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 50%, #F1F5F9 100%); color: #0F172A; }
+      #splash p { color: #475569; }
+      #splash .moon { box-shadow: inset -11px 3px 0 0 #F59E0B; }
+    }
+    @media (prefers-reduced-motion: reduce) { #splash .moon { animation: none; } #splash { transition: none; } }
   </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="moon"></div>
+    <h1>اذکار من</h1>
+    <p>یادآور معنوی و اوقات شرعی</p>
+  </div>
+  <script>
+    window.hideSplash = function () {
+      if (window.registerOfflineWorker) window.registerOfflineWorker();
+      var s = document.getElementById('splash');
+      if (!s) return;
+      s.classList.add('hide');
+      setTimeout(function () { s.remove(); }, 400);
+    };
+    // The app calls hideSplash() once the dashboard is drawn; this is a safety net.
+    window.addEventListener('flutter-first-frame', function () { setTimeout(window.hideSplash, 3000); });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
