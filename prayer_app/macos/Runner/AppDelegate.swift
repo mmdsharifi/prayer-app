@@ -216,7 +216,7 @@ class AppDelegate: FlutterAppDelegate {
         result(true)
 
       case "setAlwaysOnTop":
-        if let isTop = call.arguments as? Bool {
+        if let isTop = AppDelegate.boolArg(call.arguments, key: "isTop") {
           self.setAlwaysOnTop(isTop)
           result(true)
         } else {
@@ -224,7 +224,7 @@ class AppDelegate: FlutterAppDelegate {
         }
 
       case "setWidgetMode":
-        if let isWidget = call.arguments as? Bool {
+        if let isWidget = AppDelegate.boolArg(call.arguments, key: "isWidget") {
           self.setWidgetMode(isWidget)
           result(true)
         } else {
@@ -235,6 +235,12 @@ class AppDelegate: FlutterAppDelegate {
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// Reads a bool sent from Dart either bare (`true`) or as a map (`{key: true}`).
+  static func boolArg(_ arguments: Any?, key: String) -> Bool? {
+    if let value = arguments as? Bool { return value }
+    return (arguments as? [String: Any])?[key] as? Bool
   }
 
   private func handleUpdateMenuBar(args: [String: Any]) {
