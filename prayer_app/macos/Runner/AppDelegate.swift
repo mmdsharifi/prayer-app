@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 import WidgetKit
 import CoreText
+import UserNotifications
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -20,6 +21,23 @@ class AppDelegate: FlutterAppDelegate {
 
   private var dateText: String?
 
+  // Adhan notifications & menu-bar-only mode (persisted)
+  private static let adhanEnabledKey = "adhanNotificationsEnabled"
+  private static let menuBarOnlyKey = "menuBarOnlyMode"
+  private var adhanTimes: [String: String] = [:]
+  private var adhanLabels: [String: String] = [:]
+  private var lastAdhanSignature: String?
+
+  private var adhanEnabled: Bool {
+    get { UserDefaults.standard.object(forKey: AppDelegate.adhanEnabledKey) as? Bool ?? true }
+    set { UserDefaults.standard.set(newValue, forKey: AppDelegate.adhanEnabledKey) }
+  }
+
+  private var menuBarOnly: Bool {
+    get { UserDefaults.standard.object(forKey: AppDelegate.menuBarOnlyKey) as? Bool ?? true }
+    set { UserDefaults.standard.set(newValue, forKey: AppDelegate.menuBarOnlyKey) }
+  }
+
   override func applicationDidFinishLaunching(_ notification: Notification) {
     super.applicationDidFinishLaunching(notification)
 
@@ -31,6 +49,7 @@ class AppDelegate: FlutterAppDelegate {
 
     setupStatusBarItem()
     configureWindowAppearance()
+    UNUserNotificationCenter.current().delegate = self
   }
 
   // MARK: - Custom Font Registration (Estedad & Vazirmatn)
@@ -239,6 +258,16 @@ class AppDelegate: FlutterAppDelegate {
     if let date = args["date"] as? String {
       self.dateText = date
     }
+    if let adhan = args["adhan"] as? [String: Any] {
+      self.adhanTimes = (adhan["times"] as? [String: String]) ?? [:]
+      self.adhanLabels = (adhan["labels"] as? [String: String]) ?? [:]
+      let day = (adhan["day"] as? String) ?? ""
+      let signature = day + "|" + self.adhanTimes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+      if signature != self.lastAdhanSignature {
+        self.lastAdhanSignature = signature
+        self.scheduleAdhanNotifications()
+      }
+    }
 
     DispatchQueue.main.async {
       let item = self.getOrCreateStatusItem()
@@ -420,6 +449,30 @@ class AppDelegate: FlutterAppDelegate {
     pinItem.view = pinView
     menu.addItem(pinItem)
 
+    let adhanTitle = adhanEnabled ? "✓ اعلان وقت اذان" : "اعلان وقت اذان"
+    let adhanItem = NSMenuItem(title: adhanTitle, action: #selector(toggleAdhanNotifications), keyEquivalent: "")
+    adhanItem.target = self
+    adhanItem.view = PrayerActionMenuItemView(
+      frame: NSRect(x: 0, y: 0, width: 330, height: 26),
+      title: adhanTitle,
+      shortcut: "",
+      target: self,
+      action: #selector(toggleAdhanNotifications)
+    )
+    menu.addItem(adhanItem)
+
+    let menuBarOnlyTitle = menuBarOnly ? "✓ فقط در نوار منو (بدون آیکن داک)" : "فقط در نوار منو (بدون آیکن داک)"
+    let menuBarOnlyItem = NSMenuItem(title: menuBarOnlyTitle, action: #selector(toggleMenuBarOnly), keyEquivalent: "")
+    menuBarOnlyItem.target = self
+    menuBarOnlyItem.view = PrayerActionMenuItemView(
+      frame: NSRect(x: 0, y: 0, width: 330, height: 26),
+      title: menuBarOnlyTitle,
+      shortcut: "",
+      target: self,
+      action: #selector(toggleMenuBarOnly)
+    )
+    menu.addItem(menuBarOnlyItem)
+
     menu.addItem(NSMenuItem.separator())
 
     // 5. Quit Item
@@ -481,6 +534,7 @@ class AppDelegate: FlutterAppDelegate {
     }
 
     window.setFrameOrigin(NSPoint(x: targetX, y: targetY))
+    setDockIconVisible(true)
     NSApp.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
     window.orderFrontRegardless()
@@ -488,6 +542,7 @@ class AppDelegate: FlutterAppDelegate {
 
   @objc private func showMainWindow() {
     guard let window = mainFlutterWindow else { return }
+    setDockIconVisible(true)
     NSApp.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
     window.orderFrontRegardless()
@@ -496,6 +551,78 @@ class AppDelegate: FlutterAppDelegate {
   @objc private func hideMainWindow() {
     guard let window = mainFlutterWindow else { return }
     window.orderOut(nil)
+    mainWindowDidHide()
+  }
+
+  /// Called whenever the main window is hidden (menu action or close button).
+  func mainWindowDidHide() {
+    if menuBarOnly {
+      setDockIconVisible(false)
+    }
+  }
+
+  private func setDockIconVisible(_ visible: Bool) {
+    let policy: NSApplication.ActivationPolicy = visible ? .regular : .accessory
+    if NSApp.activationPolicy() != policy {
+      NSApp.setActivationPolicy(policy)
+    }
+  }
+
+  @objc private func toggleMenuBarOnly() {
+    menuBarOnly = !menuBarOnly
+    let windowVisible = mainFlutterWindow?.isVisible == true
+    setDockIconVisible(!menuBarOnly || windowVisible)
+    statusItem?.menu = buildMenu()
+  }
+
+  // MARK: - Adhan Notifications
+
+  @objc private func toggleAdhanNotifications() {
+    adhanEnabled = !adhanEnabled
+    scheduleAdhanNotifications()
+    statusItem?.menu = buildMenu()
+  }
+
+  /// Schedules a notification for each of today's remaining prayer times.
+  /// Re-run whenever Dart sends new times (including after midnight).
+  private func scheduleAdhanNotifications() {
+    let center = UNUserNotificationCenter.current()
+    center.getPendingNotificationRequests { requests in
+      let stale = requests.map(\.identifier).filter { $0.hasPrefix("adhan-") }
+      center.removePendingNotificationRequests(withIdentifiers: stale)
+
+      guard self.adhanEnabled, !self.adhanTimes.isEmpty else { return }
+      let times = self.adhanTimes
+      let labels = self.adhanLabels
+
+      center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+        guard granted else { return }
+        let cal = Calendar.current
+        let now = Date()
+        for (key, time) in times {
+          let parts = time.split(separator: ":").compactMap { Int($0) }
+          guard parts.count == 2 else { continue }
+          var comps = cal.dateComponents([.year, .month, .day], from: now)
+          comps.hour = parts[0]
+          comps.minute = parts[1]
+          comps.second = 0
+          guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
+
+          let content = UNMutableNotificationContent()
+          content.title = "🕌 \(labels[key] ?? key)"
+          content.body = "ساعت \(AppDelegate.persianDigits(time))"
+          content.sound = .default
+
+          let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+          center.add(UNNotificationRequest(identifier: "adhan-\(key)", content: content, trigger: trigger))
+        }
+      }
+    }
+  }
+
+  static func persianDigits(_ s: String) -> String {
+    let fa: [Character] = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"]
+    return String(s.map { c in c.wholeNumberValue.map { fa[$0] } ?? c })
   }
 
   @objc private func toggleMainWindow() {
@@ -543,6 +670,21 @@ class AppDelegate: FlutterAppDelegate {
 
   @objc private func quitApp() {
     NSApp.terminate(nil)
+  }
+}
+
+extension AppDelegate: UNUserNotificationCenterDelegate {
+  // Show adhan banners even while the app is frontmost.
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if #available(macOS 11.0, *) {
+      completionHandler([.banner, .sound])
+    } else {
+      completionHandler([.alert, .sound])
+    }
   }
 }
 

@@ -21,6 +21,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     // Hide window so menu bar app keeps running smoothly in the background
     self.orderOut(nil)
+    (NSApplication.shared.delegate as? AppDelegate)?.mainWindowDidHide()
     return false
   }
 }

@@ -25,11 +25,16 @@ class DesktopIntegration {
           '${schedule.weekdayName} ${faDigits('${schedule.jalali.day}')} ${schedule.monthName} ${faDigits('${schedule.jalali.year}')}';
 
       final timesMap = <String, String>{};
+      // Raw HH:mm (Latin digits) for native adhan notification scheduling.
+      final adhanTimes = <String, String>{};
       for (final key in prayerLabels.keys) {
-        if (schedule.prayerTimes[key] != null) {
-          timesMap[key] = faDigits(schedule.prayerTimes[key]!);
+        final raw = schedule.prayerTimes[key];
+        if (raw != null) {
+          timesMap[key] = faDigits(raw.toString());
+          adhanTimes[key] = raw.toString();
         }
       }
+      final today = DateTime.now();
 
       await _channel.invokeMethod('updateMenuBar', {
         'title': remainingFormatted,
@@ -46,6 +51,11 @@ class DesktopIntegration {
         'zikr': schedule.zikr.label.isNotEmpty ? schedule.zikr.label : null,
         'hadith': hadith,
         'date': dateStr,
+        'adhan': {
+          'day': '${today.year}-${today.month}-${today.day}',
+          'times': adhanTimes,
+          'labels': prayerLabels,
+        },
       });
     } catch (e) {
       debugPrint('DesktopIntegration error: $e');
