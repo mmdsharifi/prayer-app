@@ -436,4 +436,54 @@ void main() {
       expect(find.text('«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»'), findsOneWidget);
     });
   });
+
+  group('Regressions', () {
+    const times = {'fajr': '04:30', 'asr': '16:45', 'isha': '20:15'};
+    String cat(int h, int m) =>
+        AzkarController.resolveCategoryForTime(now: DateTime(2026, 6, 6, h, m), prayerTimes: times);
+
+    test('evening azkar continue after Isha until Fajr', () {
+      expect(cat(10, 0), 'morning');
+      expect(cat(17, 0), 'evening');
+      expect(cat(22, 0), 'evening');
+      expect(cat(2, 0), 'evening');
+      expect(cat(4, 30), 'morning');
+    });
+
+    testWidgets('disposing the controller cancels the pending story auto-advance', (tester) async {
+      final ctrl = AzkarController(morningList: mockMorningAzkar, eveningList: mockEveningAzkar);
+      ctrl.setStoryMode(true);
+      ctrl.handleStoryAction(mockMorningAzkar.first); // completes m1, schedules advance
+      ctrl.dispose();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reopening an already-completed category does not show the completion dialog',
+        (tester) async {
+      final data = PrayerData({}, {});
+      data.fullMorningAzkar = [mockMorningAzkar.first];
+      data.fullEveningAzkar = mockEveningAzkar;
+      final ctrl = AzkarController(
+        morningList: data.fullMorningAzkar,
+        eveningList: data.fullEveningAzkar,
+      );
+      ctrl.incrementCount(mockMorningAzkar.first); // already complete before opening
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AzkarView(
+            data: data,
+            controller: ctrl,
+            initialCategory: 'morning',
+            initialStoryMode: true,
+            isDark: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+
+      expect(find.text('بازگشت به صفحه اصلی'), findsNothing);
+    });
+  });
 }

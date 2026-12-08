@@ -25,6 +25,7 @@ class AppDelegate: FlutterAppDelegate {
   private static let adhanEnabledKey = "adhanNotificationsEnabled"
   private static let menuBarOnlyKey = "menuBarOnlyMode"
   private var adhanTimes: [String: String] = [:]
+  private var adhanTomorrowTimes: [String: String] = [:]
   private var adhanLabels: [String: String] = [:]
   private var lastAdhanSignature: String?
 
@@ -266,9 +267,13 @@ class AppDelegate: FlutterAppDelegate {
     }
     if let adhan = args["adhan"] as? [String: Any] {
       self.adhanTimes = (adhan["times"] as? [String: String]) ?? [:]
+      self.adhanTomorrowTimes = (adhan["tomorrowTimes"] as? [String: String]) ?? [:]
       self.adhanLabels = (adhan["labels"] as? [String: String]) ?? [:]
       let day = (adhan["day"] as? String) ?? ""
-      let signature = day + "|" + self.adhanTimes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+      func flat(_ t: [String: String]) -> String {
+        t.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+      }
+      let signature = day + "|" + flat(self.adhanTimes) + "|" + flat(self.adhanTomorrowTimes)
       if signature != self.lastAdhanSignature {
         self.lastAdhanSignature = signature
         self.scheduleAdhanNotifications()
@@ -589,38 +594,50 @@ class AppDelegate: FlutterAppDelegate {
     statusItem?.menu = buildMenu()
   }
 
-  /// Schedules a notification for each of today's remaining prayer times.
-  /// Re-run whenever Dart sends new times (including after midnight).
+  /// Schedules a notification for each remaining prayer time today and every
+  /// prayer tomorrow, so the next Fajr fires even if the app isn't running at
+  /// midnight. Re-run whenever Dart sends new times.
   private func scheduleAdhanNotifications() {
+    // Snapshot state on the calling (main) thread; the completion handlers
+    // below run on a background queue.
+    let enabled = adhanEnabled
+    let today = adhanTimes
+    let tomorrow = adhanTomorrowTimes
+    let labels = adhanLabels
     let center = UNUserNotificationCenter.current()
+
     center.getPendingNotificationRequests { requests in
       let stale = requests.map(\.identifier).filter { $0.hasPrefix("adhan-") }
       center.removePendingNotificationRequests(withIdentifiers: stale)
 
-      guard self.adhanEnabled, !self.adhanTimes.isEmpty else { return }
-      let times = self.adhanTimes
-      let labels = self.adhanLabels
+      guard enabled, !(today.isEmpty && tomorrow.isEmpty) else { return }
 
       center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
         guard granted else { return }
         let cal = Calendar.current
         let now = Date()
-        for (key, time) in times {
-          let parts = time.split(separator: ":").compactMap { Int($0) }
-          guard parts.count == 2 else { continue }
-          var comps = cal.dateComponents([.year, .month, .day], from: now)
-          comps.hour = parts[0]
-          comps.minute = parts[1]
-          comps.second = 0
-          guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
+        guard let tomorrowDate = cal.date(byAdding: .day, value: 1, to: now) else { return }
 
-          let content = UNMutableNotificationContent()
-          content.title = "🕌 \(labels[key] ?? key)"
-          content.body = "ساعت \(AppDelegate.persianDigits(time))"
-          content.sound = .default
+        for (base, times) in [(now, today), (tomorrowDate, tomorrow)] {
+          let day = cal.dateComponents([.year, .month, .day], from: base)
+          for (key, time) in times {
+            let parts = time.split(separator: ":").compactMap { Int($0) }
+            guard parts.count == 2 else { continue }
+            var comps = day
+            comps.hour = parts[0]
+            comps.minute = parts[1]
+            comps.second = 0
+            guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
 
-          let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-          center.add(UNNotificationRequest(identifier: "adhan-\(key)", content: content, trigger: trigger))
+            let content = UNMutableNotificationContent()
+            content.title = "🕌 \(labels[key] ?? key)"
+            content.body = "ساعت \(AppDelegate.persianDigits(time))"
+            content.sound = .default
+
+            let id = "adhan-\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)-\(key)"
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+          }
         }
       }
     }

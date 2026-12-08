@@ -32,7 +32,10 @@ class _AzkarViewState extends State<AzkarView> {
   late AzkarController _controller;
   final FocusNode _focusNode = FocusNode();
   bool _ownsController = false;
-  bool _completionDialogShown = false;
+  // Last observed completion state, so the dialog only appears when a
+  // category goes from incomplete to complete while this view is open.
+  String? _lastCategory;
+  bool _lastCategoryDone = false;
 
   @override
   void initState() {
@@ -67,14 +70,24 @@ class _AzkarViewState extends State<AzkarView> {
       }
     }
 
+    _recordCompletion();
     _controller.addListener(_checkCategoryCompletion);
   }
 
-  void _checkCategoryCompletion() {
+  /// Records the current completion state; returns true only on the
+  /// transition from incomplete to complete within the same category.
+  bool _recordCompletion() {
+    final category = _controller.activeCategory;
     final counts = _controller.getProgressCounts();
     final isDone = counts.total > 0 && counts.completed >= counts.total;
-    if (isDone && !_completionDialogShown) {
-      _completionDialogShown = true;
+    final justCompleted = isDone && !_lastCategoryDone && category == _lastCategory;
+    _lastCategory = category;
+    _lastCategoryDone = isDone;
+    return justCompleted;
+  }
+
+  void _checkCategoryCompletion() {
+    if (_recordCompletion()) {
       Future.delayed(const Duration(milliseconds: 380), () {
         if (!mounted) return;
         final isMorning = _controller.activeCategory == 'morning';
@@ -87,8 +100,6 @@ class _AzkarViewState extends State<AzkarView> {
           },
         );
       });
-    } else if (!isDone) {
-      _completionDialogShown = false;
     }
   }
 

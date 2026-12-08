@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'dhikr_model.dart';
 
@@ -14,6 +16,9 @@ class AzkarController extends ChangeNotifier {
   final Map<String, int> _counts = {};
   final Map<String, bool> _completed = {};
 
+  /// Pending auto-advance after a dhikr completes in story mode.
+  Timer? _advanceTimer;
+
   AzkarController({
     required this.morningList,
     required this.eveningList,
@@ -22,31 +27,26 @@ class AzkarController extends ChangeNotifier {
     _syncDateKey();
   }
 
-  /// تعیین هوشمند دسته اذکار: از اذان عصر تا عشاء اذکار شب/شام، در غیر این صورت اذکار صبح
+  /// تعیین هوشمند دسته اذکار: از اذان صبح تا عصر اذکار صبح، از عصر تا اذان صبح بعد اذکار شام
+  /// Morning azkar run from Fajr until Asr; evening azkar from Asr through
+  /// the night until the next Fajr.
   static String resolveCategoryForTime({
     required DateTime now,
     required Map<String, dynamic> prayerTimes,
   }) {
-    final asrStr = prayerTimes['asr']?.toString();
-    final ishaStr = prayerTimes['isha']?.toString();
-
-    if (asrStr != null && asrStr.contains(':') && ishaStr != null && ishaStr.contains(':')) {
-      final asrParts = asrStr.split(':');
-      final asrMin = (int.tryParse(asrParts[0]) ?? 16) * 60 + (int.tryParse(asrParts[1]) ?? 0);
-      final ishaParts = ishaStr.split(':');
-      final ishaMin = (int.tryParse(ishaParts[0]) ?? 20) * 60 + (int.tryParse(ishaParts[1]) ?? 30);
-      final nowMin = now.hour * 60 + now.minute;
-
-      if (nowMin >= asrMin && nowMin <= ishaMin) {
-        return 'evening';
-      }
-    } else {
-      final hour = now.hour;
-      if (hour >= 16 && hour < 21) {
-        return 'evening';
-      }
+    int toMin(Object? raw, int fallback) {
+      final parts = raw?.toString().split(':');
+      if (parts == null || parts.length < 2) return fallback;
+      final h = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      return (h == null || m == null) ? fallback : h * 60 + m;
     }
-    return 'morning';
+
+    final fajrMin = toMin(prayerTimes['fajr'], 4 * 60 + 30);
+    final asrMin = toMin(prayerTimes['asr'], 16 * 60);
+    final nowMin = now.hour * 60 + now.minute;
+
+    return (nowMin >= fajrMin && nowMin < asrMin) ? 'morning' : 'evening';
   }
 
   void _syncDateKey() {
@@ -246,12 +246,19 @@ class AzkarController extends ChangeNotifier {
     final newlyCompleted = incrementCount(item);
     if (newlyCompleted && _storyIndex < currentList.length - 1) {
       final curIdx = _storyIndex;
-      Future.delayed(const Duration(milliseconds: 320), () {
+      _advanceTimer?.cancel();
+      _advanceTimer = Timer(const Duration(milliseconds: 320), () {
         if (_isStoryMode && _storyIndex == curIdx && isDhikrCompleted(item.id, item.count)) {
           nextStory();
         }
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _advanceTimer?.cancel();
+    super.dispose();
   }
 
   void toggleCompletedDirect(DhikrItem item) {

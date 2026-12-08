@@ -162,6 +162,20 @@ enum AppThemeMode {
   return (year: hy, month: hm, day: hd);
 }
 
+/// Whether [date] is a sunnah (voluntary) fast: Monday, Thursday, or
+/// Ayyam al-Bid (Hijri 13–15). Excludes Ramadan (fasting is obligatory)
+/// and the days fasting is forbidden: Eid al-Fitr (1 Shawwal) and
+/// Eid al-Adha plus Tashreeq (10–13 Dhu al-Hijjah).
+bool isSunnahFastDay(DateTime date) {
+  final hj = gregorianToHijri(date.year, date.month, date.day);
+  if (hj.month == 9) return false;
+  if (hj.month == 10 && hj.day == 1) return false;
+  if (hj.month == 12 && hj.day >= 10 && hj.day <= 13) return false;
+  return date.weekday == DateTime.monday ||
+      date.weekday == DateTime.thursday ||
+      (hj.day >= 13 && hj.day <= 15);
+}
+
 const hijriMonthNames = [
   'محرم', 'صفر', 'ربیع‌الاول', 'ربیع‌الثانی', 'جمادی‌الاول', 'جمادی‌الثانی',
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذی‌القعده', 'ذی‌الحجه'
@@ -327,10 +341,7 @@ SunnahBundle resolveSunnahBundle(DateTime now, ({int year, int month, int day}) 
 
   // Fasting reminder if applicable
   final tomorrow = now.add(const Duration(days: 1));
-  final jtTom = jalaliToday(tomorrow);
-  final tomorrowFast = tomorrow.weekday == DateTime.thursday ||
-      tomorrow.weekday == DateTime.monday ||
-      jtTom.day == 13 || jtTom.day == 14 || jtTom.day == 15;
+  final tomorrowFast = isSunnahFastDay(tomorrow);
   if (tomorrowFast) {
     timeBased.add(SunnahItem(
       title: 'روزه سنت فردا',
@@ -470,6 +481,10 @@ class PrayerSchedule {
   final SunnahBundle sunan;
   final Map<String, String> prayerTimes;
 
+  /// Tomorrow's raw prayer times, so native code can schedule the next
+  /// Fajr adhan even if the app is not running at midnight.
+  final Map<String, String> tomorrowPrayerTimes;
+
   const PrayerSchedule({
     required this.jalali,
     required this.hijri,
@@ -487,6 +502,7 @@ class PrayerSchedule {
     required this.zikr,
     required this.sunan,
     required this.prayerTimes,
+    this.tomorrowPrayerTimes = const {},
   });
 
   static PrayerSchedule resolve({
@@ -510,13 +526,19 @@ class PrayerSchedule {
     final gregStr = '${now.day} $gregMonthName ${now.year}';
     final fullDateLine = 'امروز: $solarStr • $hijriStr • $gregStr';
 
-    final todayRaw = data.times['${jt.month}-${jt.day}'];
-    final prayerTimes = <String, String>{};
-    if (todayRaw is Map) {
-      for (final e in todayRaw.entries) {
-        if (e.value is String) prayerTimes[e.key.toString()] = e.value.toString();
+    Map<String, String> timesFor(({int year, int month, int day}) d) {
+      final raw = data.times['${d.month}-${d.day}'];
+      final out = <String, String>{};
+      if (raw is Map) {
+        for (final e in raw.entries) {
+          if (e.value is String) out[e.key.toString()] = e.value.toString();
+        }
       }
+      return out;
     }
+
+    final prayerTimes = timesFor(jt);
+    final tomorrowPrayerTimes = timesFor(jalaliToday(now.add(const Duration(days: 1))));
 
     // Resolve Next Prayer
     NextPrayerInfo? nextPrayer;
@@ -606,11 +628,7 @@ class PrayerSchedule {
     // Resolve Fasting Info
     final tomorrow = now.add(const Duration(days: 1));
     final jtTom = jalaliToday(tomorrow);
-    final tomorrowFast = tomorrow.weekday == DateTime.thursday ||
-        tomorrow.weekday == DateTime.monday ||
-        jtTom.day == 13 ||
-        jtTom.day == 14 ||
-        jtTom.day == 15;
+    final tomorrowFast = isSunnahFastDay(tomorrow);
 
     final fasting = FastingInfo(
       isTomorrowFast: tomorrowFast,
@@ -648,6 +666,7 @@ class PrayerSchedule {
       zikr: zikr,
       sunan: sunan,
       prayerTimes: prayerTimes,
+      tomorrowPrayerTimes: tomorrowPrayerTimes,
     );
   }
 }

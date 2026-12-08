@@ -34,7 +34,11 @@ class DesktopIntegration {
           adhanTimes[key] = raw.toString();
         }
       }
-      final today = DateTime.now();
+      final tomorrowAdhanTimes = <String, String>{
+        for (final key in prayerLabels.keys)
+          if (schedule.tomorrowPrayerTimes[key] != null) key: schedule.tomorrowPrayerTimes[key]!,
+      };
+      final today = schedule.gregorian;
 
       await _channel.invokeMethod('updateMenuBar', {
         'title': remainingFormatted,
@@ -54,6 +58,7 @@ class DesktopIntegration {
         'adhan': {
           'day': '${today.year}-${today.month}-${today.day}',
           'times': adhanTimes,
+          'tomorrowTimes': tomorrowAdhanTimes,
           'labels': prayerLabels,
         },
       });

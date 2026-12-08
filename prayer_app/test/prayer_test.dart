@@ -297,7 +297,8 @@ void main() {
       expect(schedule.phase, ScenePhase.morning);
       expect(schedule.isNight, isFalse);
       expect(schedule.zikr.label, 'ذکر روز');
-      expect(schedule.fasting.isTomorrowFast, isFalse); // Friday is not sunnah fast by default
+      // Tomorrow (Fri 2026-08-28) is 14 Rabi' al-Awwal 1448 — Ayyam al-Bid.
+      expect(schedule.fasting.isTomorrowFast, isTrue);
       expect(schedule.kurdishDate, contains('خەرمانان'));
       expect(schedule.kurdishDate, contains('۲۷۲۶'));
       expect(schedule.ramadanCountdown.text, contains('تا رمضان'));
@@ -321,6 +322,38 @@ void main() {
       expect(weather, isNotNull);
       expect(weather!['temp'], 20.0);
       expect(weather['code'], 0);
+    });
+  });
+
+  group('Sunnah fasting days (regression: used Jalali instead of Hijri)', () {
+    test('Ayyam al-Bid follows Hijri 13–15, not Jalali 13–15', () {
+      // Wed 2026-07-01 = 15 Muharram 1448 (Jalali 10 Tir) -> sunnah fast
+      expect(isSunnahFastDay(DateTime(2026, 7, 1)), isTrue);
+      // Wed 2026-06-03 = Jalali 13 Khordad (Hijri 17 Dhu al-Hijjah) -> not a fast
+      expect(isSunnahFastDay(DateTime(2026, 6, 3)), isFalse);
+    });
+
+    test('Monday and Thursday are sunnah fasts on ordinary days', () {
+      expect(isSunnahFastDay(DateTime(2026, 6, 8)), isTrue); // Monday
+    });
+
+    test('no sunnah reminder in Ramadan, on Eid, or during Tashreeq', () {
+      expect(isSunnahFastDay(DateTime(2026, 2, 19)), isFalse); // Thu, 2 Ramadan
+      expect(isSunnahFastDay(DateTime(2026, 5, 28)), isFalse); // Thu, 11 Dhu al-Hijjah
+      expect(isSunnahFastDay(DateTime(2026, 5, 30)), isFalse); // 13 Dhu al-Hijjah
+    });
+  });
+
+  group('Tomorrow prayer times (for next-day adhan scheduling)', () {
+    test('schedule exposes tomorrow\'s times', () {
+      final data = PrayerData({
+        '6-5': {'fajr': '04:30', 'isha': '20:30'},
+        '6-6': {'fajr': '04:31', 'isha': '20:29'},
+      }, {});
+      // 2026-08-27 = Jalali 1405/6/5
+      final schedule = PrayerSchedule.resolve(data: data, now: DateTime(2026, 8, 27, 22, 0));
+      expect(schedule.prayerTimes['fajr'], '04:30');
+      expect(schedule.tomorrowPrayerTimes['fajr'], '04:31');
     });
   });
 }
