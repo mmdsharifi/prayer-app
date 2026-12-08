@@ -1,0 +1,3 @@
+- Run `flutter analyze` and `flutter test` inside `prayer_app`, not the repository root.
+- Build the web app with `flutter build web --release --base-href` set to the repository name, as CI does.
+- Check the plan files in `prayer_app/plans/` before changing the refresh button or verse carousel animations.
