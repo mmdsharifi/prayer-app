@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'dhikr_model.dart';
+import 'prayer_schedule.dart' show faDigits;
 
 class AzkarController extends ChangeNotifier {
   final List<DhikrItem> morningList;
@@ -19,10 +20,14 @@ class AzkarController extends ChangeNotifier {
   /// Pending auto-advance after a dhikr completes in story mode.
   Timer? _advanceTimer;
 
+  /// Source of the current time; injectable so tests can simulate a new day.
+  final DateTime Function() clock;
+
   AzkarController({
     required this.morningList,
     required this.eveningList,
     String defaultCategory = 'morning',
+    this.clock = DateTime.now,
   }) : _activeCategory = defaultCategory {
     _syncDateKey();
   }
@@ -50,7 +55,7 @@ class AzkarController extends ChangeNotifier {
   }
 
   void _syncDateKey() {
-    final now = DateTime.now();
+    final now = clock();
     final key = '${now.year}-${now.month}-${now.day}';
     if (_activeDateKey != key) {
       _activeDateKey = key;
@@ -79,39 +84,39 @@ class AzkarController extends ChangeNotifier {
     return _counts[id] ?? 0;
   }
 
+  /// Number of recitations needed to count [item] as done. The two tahlil
+  /// items are counted as complete after 10 even though their target is 100.
+  static int requiredCountFor(DhikrItem item) => _requiredFor(item.id, item.count);
+
+  static int _requiredFor(String id, int count) =>
+      (id == 'm_tahlil_100' || id == 'e_tahlil_100') ? 10 : count;
+
+  List<DhikrItem> _listFor(String? category) =>
+      (category ?? _activeCategory) == 'evening' ? eveningList : morningList;
+
+  int _completedCount(List<DhikrItem> list) =>
+      list.where((i) => isDhikrCompleted(i.id, i.count)).length;
+
   bool isDhikrCompleted(String id, int targetCount) {
     _syncDateKey();
     if (_completed[id] == true) return true;
     final cur = _counts[id] ?? 0;
-    final minReq = (id == 'm_tahlil_100' || id == 'e_tahlil_100') ? 10 : targetCount;
-    return cur >= minReq;
+    return cur >= _requiredFor(id, targetCount);
   }
 
   double getProgress([String? category]) {
     _syncDateKey();
-    final cat = category ?? _activeCategory;
-    final list = cat == 'evening' ? eveningList : morningList;
+    final list = _listFor(category);
     if (list.isEmpty) return 0.0;
 
-    int completedCount = 0;
-    for (final item in list) {
-      if (isDhikrCompleted(item.id, item.count)) {
-        completedCount++;
-      }
-    }
+    final completedCount = _completedCount(list);
     return completedCount / list.length;
   }
 
   ({int completed, int total}) getProgressCounts([String? category]) {
     _syncDateKey();
-    final cat = category ?? _activeCategory;
-    final list = cat == 'evening' ? eveningList : morningList;
-    int completedCount = 0;
-    for (final item in list) {
-      if (isDhikrCompleted(item.id, item.count)) {
-        completedCount++;
-      }
-    }
+    final list = _listFor(category);
+    final completedCount = _completedCount(list);
     return (completed: completedCount, total: list.length);
   }
 
@@ -119,8 +124,7 @@ class AzkarController extends ChangeNotifier {
   /// If all items are completed, returns 0.
   int getResumeIndex([String? category]) {
     _syncDateKey();
-    final cat = category ?? _activeCategory;
-    final list = cat == 'evening' ? eveningList : morningList;
+    final list = _listFor(category);
     if (list.isEmpty) return 0;
 
     for (int i = 0; i < list.length; i++) {
@@ -199,7 +203,7 @@ class AzkarController extends ChangeNotifier {
 
   bool directSetCount(DhikrItem item, int count) {
     _syncDateKey();
-    final minReq = (item.id == 'm_tahlil_100' || item.id == 'e_tahlil_100') ? 10 : item.count;
+    final minReq = requiredCountFor(item);
     if (count >= 0 && count <= item.count) {
       _counts[item.id] = count;
       _completed[item.id] = count >= minReq;
@@ -213,7 +217,7 @@ class AzkarController extends ChangeNotifier {
   bool incrementCount(DhikrItem item) {
     _syncDateKey();
     final cur = _counts[item.id] ?? 0;
-    final minReq = (item.id == 'm_tahlil_100' || item.id == 'e_tahlil_100') ? 10 : item.count;
+    final minReq = requiredCountFor(item);
     if (cur < item.count) {
       final next = cur + 1;
       _counts[item.id] = next;
@@ -331,11 +335,11 @@ class AzkarController extends ChangeNotifier {
       final hrs = remainingDuration.inHours;
       final mins = remainingDuration.inMinutes % 60;
       if (hrs > 0 && mins > 0) {
-        timeRemainingText = '${_faDigits('$hrs')} ساعت و ${_faDigits('$mins')} دقیقه';
+        timeRemainingText = '${faDigits('$hrs')} ساعت و ${faDigits('$mins')} دقیقه';
       } else if (hrs > 0) {
-        timeRemainingText = '${_faDigits('$hrs')} ساعت';
+        timeRemainingText = '${faDigits('$hrs')} ساعت';
       } else {
-        timeRemainingText = '${_faDigits('$mins')} دقیقه';
+        timeRemainingText = '${faDigits('$mins')} دقیقه';
       }
     }
 
@@ -348,8 +352,8 @@ class AzkarController extends ChangeNotifier {
 
     if (isDone) {
       statusTitle = 'الحمدلله تمام $catLabel را خوانده‌اید 🌟';
-      countSummary = '(${_faDigits('${counts.completed}')} از ${_faDigits('${counts.total}')} ذکر)';
-      statusSubtitle = 'تمام ${_faDigits('${counts.total}')} ذکر با موفقیت قرائت شد';
+      countSummary = '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
+      statusSubtitle = 'تمام ${faDigits('${counts.total}')} ذکر با موفقیت قرائت شد';
     } else if (counts.completed == 0) {
       statusTitle = 'هنوز $catLabel را نخوانده‌اید';
       countSummary = null;
@@ -358,17 +362,17 @@ class AzkarController extends ChangeNotifier {
       } else if (isPastTarget) {
         statusSubtitle = 'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
       } else {
-        statusSubtitle = 'فرصت قرائت ${_faDigits('${counts.total}')} ذکر پرفضیلت';
+        statusSubtitle = 'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
       }
     } else {
-      statusTitle = '${_faDigits('$pctInt')}٪ از $catLabel را خوانده‌اید';
-      countSummary = '(${_faDigits('${counts.completed}')} از ${_faDigits('${counts.total}')} ذکر)';
+      statusTitle = '${faDigits('$pctInt')}٪ از $catLabel را خوانده‌اید';
+      countSummary = '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
       if (remainingDuration != null) {
         statusSubtitle = '$timeRemainingText تا $targetName فرصت باقی است';
       } else if (isPastTarget) {
         statusSubtitle = 'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
       } else {
-        statusSubtitle = 'فرصت قرائت ${_faDigits('${counts.total}')} ذکر پرفضیلت';
+        statusSubtitle = 'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
       }
     }
 
@@ -382,15 +386,6 @@ class AzkarController extends ChangeNotifier {
       timeRemainingText: timeRemainingText,
       isCompleted: isDone,
     );
-  }
-
-  static String _faDigits(String s) {
-    const e = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-    const p = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-    for (int i = 0; i < 10; i++) {
-      s = s.replaceAll(e[i], p[i]);
-    }
-    return s;
   }
 }
 

@@ -1,0 +1,312 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import '../../core/azkar_controller.dart';
+import '../../core/prayer_data.dart';
+import '../../core/prayer_schedule.dart';
+import '../../core/theme_resolution.dart';
+import '../../data/islamic_data_repository.dart';
+import '../../platform/desktop_integration.dart';
+import '../azkar/azkar_view.dart';
+import '../background/landscape_svg.dart';
+import 'widgets/dashboard_header.dart';
+import 'widgets/hadith_card.dart';
+import 'widgets/prayer_times_bar.dart';
+import 'widgets/quran_juz_card.dart';
+import 'widgets/sunan_card.dart';
+import 'widgets/today_card.dart';
+import 'widgets/weather_card.dart';
+import 'widgets/zikr_progress_card.dart';
+import '../widgets/glass_card.dart';
+
+// ─────────────────────── Dashboard & Calendar View ───────────────────────
+
+class Dashboard extends StatefulWidget {
+  final PrayerData data;
+  final DateTime now;
+  final VoidCallback? onRefresh;
+  final AppThemeMode? initialThemeMode;
+  final ValueChanged<AppThemeMode>? onThemeChanged;
+
+  const Dashboard({
+    super.key,
+    required this.data,
+    required this.now,
+    this.onRefresh,
+    this.initialThemeMode,
+    this.onThemeChanged,
+  });
+
+  @override
+  State<Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<Dashboard> {
+  Map<String, dynamic>? weather;
+  String weatherError = '';
+  bool _isLoadingWeather = false;
+  bool _isRefreshing = false;
+  late AppThemeMode _themeMode;
+
+  late AzkarController _azkarController;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.initialThemeMode ?? AppThemeMode.system;
+    _azkarController = AzkarController(
+      morningList: widget.data.fullMorningAzkar,
+      eveningList: widget.data.fullEveningAzkar,
+    );
+    _azkarController.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _loadWeather();
+  }
+
+  @override
+  void dispose() {
+    _azkarController.dispose();
+    super.dispose();
+  }
+
+  void _setThemeMode(AppThemeMode mode) {
+    setState(() => _themeMode = mode);
+    widget.onThemeChanged?.call(mode);
+  }
+
+  final IslamicDataRepository _repository = HttpIslamicDataRepository();
+
+  Future<void> _loadWeather() async {
+    setState(() {
+      _isLoadingWeather = true;
+      weatherError = '';
+    });
+    try {
+      final w = await _repository.fetchWeather();
+      if (mounted) {
+        setState(() {
+          if (w != null) {
+            weather = w;
+            weatherError = '';
+          } else {
+            weatherError = 'عدم اتصال به اینترنت';
+          }
+          _isLoadingWeather = false;
+        });
+        final schedule = PrayerSchedule.resolve(data: widget.data, now: widget.now);
+        String? hadith;
+        if (widget.data.hadiths.isNotEmpty) {
+          hadith = widget.data.hadiths[schedule.jalali.day % widget.data.hadiths.length]['fa'] as String?;
+        }
+        DesktopIntegration.sync(schedule: schedule, hadith: hadith);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          weatherError = 'عدم اتصال به اینترنت';
+          _isLoadingWeather = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshAll() async {
+    setState(() => _isRefreshing = true);
+    await _loadWeather();
+    widget.onRefresh?.call();
+    final schedule = PrayerSchedule.resolve(data: widget.data, now: DateTime.now());
+    String? hadith;
+    if (widget.data.hadiths.isNotEmpty) {
+      hadith = widget.data.hadiths[schedule.jalali.day % widget.data.hadiths.length]['fa'] as String?;
+    }
+    await DesktopIntegration.sync(schedule: schedule, hadith: hadith);
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (mounted) {
+      setState(() => _isRefreshing = false);
+    }
+  }
+
+  Future<void> _openFullAzkar({
+    required bool isDark,
+    String? category,
+    bool storyMode = true,
+    int? initialIndex,
+  }) async {
+    final cat = category ?? 'morning';
+    await Navigator.of(context).push(
+      CupertinoPageRoute(
+        builder: (context) => AzkarView(
+          data: widget.data,
+          controller: _azkarController,
+          initialCategory: cat,
+          initialStoryMode: storyMode,
+          initialIndex: initialIndex,
+          isDark: isDark,
+        ),
+      ),
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final schedule = PrayerSchedule.resolve(data: widget.data, now: widget.now);
+    final isDark = resolveIsDark(
+      _themeMode,
+      platformBrightness: MediaQuery.maybeOf(context)?.platformBrightness,
+      isSolarNight: schedule.isNight,
+    );
+
+    final macHeader = DashboardHeader(
+      isDark: isDark,
+      themeMode: _themeMode,
+      onThemeModeChanged: _setThemeMode,
+    );
+
+    final unifiedPrayerBar = PrayerTimesBar(schedule: schedule, isDark: isDark);
+
+    final weatherCard = WeatherCard(
+      isDark: isDark,
+      weather: weather,
+      weatherError: weatherError,
+      isLoadingWeather: _isLoadingWeather,
+      isRefreshing: _isRefreshing,
+      onRefresh: _refreshAll,
+    );
+
+    final activeAzkarCategory = AzkarController.resolveCategoryForTime(
+      now: widget.now,
+      prayerTimes: schedule.prayerTimes,
+    );
+    final azkarInfo = _azkarController.getProgressInfo(
+      category: activeAzkarCategory,
+      now: widget.now,
+      prayerTimes: schedule.prayerTimes,
+    );
+
+    final zikrCard = ZikrProgressCard(
+      isDark: isDark,
+      activeAzkarCategory: activeAzkarCategory,
+      azkarInfo: azkarInfo,
+      onTap: () => _openFullAzkar(isDark: isDark, category: activeAzkarCategory, storyMode: true),
+    );
+
+    Widget metricsBar = LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth > 580;
+        if (isWide) {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 11, child: weatherCard),
+                const SizedBox(width: 12),
+                Expanded(flex: 10, child: zikrCard),
+              ],
+            ),
+          );
+        } else {
+          return Column(
+            children: [
+              weatherCard,
+              const SizedBox(height: 10),
+              zikrCard,
+            ],
+          );
+        }
+      },
+    );
+
+    final todayCard = TodayCard(schedule: schedule, now: widget.now, isDark: isDark);
+    final hadithCard = HadithCard(data: widget.data, now: widget.now, isDark: isDark);
+    final sunanCard = SunanCard(sunan: schedule.sunan, isDark: isDark);
+    final quranCard = QuranJuzCard(data: widget.data, now: widget.now, isDark: isDark);
+
+    return Stack(children: [
+      Positioned.fill(
+        child: LandscapeSvg(
+          phase: schedule.phase,
+          now: widget.now,
+          prayerTimes: schedule.prayerTimes,
+          hijriDay: schedule.hijri.day,
+        ),
+      ),
+      Positioned.fill(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          color: isDark
+              ? Colors.black.withValues(alpha: 0.35)
+              : const Color(0xFFF8FAFC).withValues(alpha: 0.28),
+        ),
+      ),
+      SafeArea(
+        child: Column(children: [
+          macHeader,
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Top 1/3 viewport space to showcase animated landscape & celestial visuals
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final h = MediaQuery.of(context).size.height;
+                          final topGap = (h * 0.26).clamp(100.0, 220.0);
+                          return SizedBox(height: topGap);
+                        },
+                      ),
+                      StaggerItem(index: 0, child: todayCard),
+                      const SizedBox(height: 14),
+                      StaggerItem(index: 1, child: unifiedPrayerBar),
+                      const SizedBox(height: 14),
+                      StaggerItem(index: 2, child: metricsBar),
+                      const SizedBox(height: 14),
+                      StaggerItem(index: 3, child: quranCard),
+                      const SizedBox(height: 14),
+                      StaggerItem(
+                        index: 4,
+                        child: LayoutBuilder(builder: (context, constraints) {
+                          final isWide = constraints.maxWidth > 640;
+                          if (isWide) {
+                            return IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: sunanCard),
+                                  const SizedBox(width: 14),
+                                  Expanded(child: hadithCard),
+                                ],
+                              ),
+                            );
+                          } else {
+                            return Column(
+                              children: [
+                                sunanCard,
+                                const SizedBox(height: 14),
+                                hadithCard,
+                              ],
+                            );
+                          }
+                        }),
+                      ),
+                      const SizedBox(height: 80),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+

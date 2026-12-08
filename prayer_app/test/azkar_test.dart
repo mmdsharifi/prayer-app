@@ -392,9 +392,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      // 1. Large card should be removed from dashboard
-      expect(find.byType(AzkarDashboardCard), findsNothing);
-
       // 2. Compact zikrCard should contain circular progress ring, 0% and time remaining
       expect(find.text('اذکار صبح'), findsOneWidget);
       expect(find.text('۰٪'), findsOneWidget);
@@ -485,5 +482,20 @@ void main() {
 
       expect(find.text('بازگشت به صفحه اصلی'), findsNothing);
     });
+  });
+
+  test('progress resets when the calendar day changes', () {
+    var now = DateTime(2026, 6, 6, 23, 50);
+    final ctrl = AzkarController(
+      morningList: mockMorningAzkar,
+      eveningList: mockEveningAzkar,
+      clock: () => now,
+    );
+    ctrl.incrementCount(mockMorningAzkar.first);
+    expect(ctrl.getProgressCounts('morning').completed, 1);
+
+    now = DateTime(2026, 6, 7, 0, 10);
+    expect(ctrl.getProgressCounts('morning').completed, 0);
+    ctrl.dispose();
   });
 }

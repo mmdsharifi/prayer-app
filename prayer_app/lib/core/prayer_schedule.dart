@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
-import '../main.dart';
+import 'prayer_data.dart';
+import 'scene_phase.dart';
+import 'smart_zikr.dart';
 
 String faDigits(String s) =>
     s.replaceAllMapped(RegExp(r'\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);

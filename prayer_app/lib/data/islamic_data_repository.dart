@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
+import '../core/dhikr_model.dart';
 import 'package:http/http.dart' as http;
-import '../main.dart';
+import '../core/prayer_data.dart';
 
 /// Abstract Port / Seam for Islamic Content & Environmental Weather Data
 abstract class IslamicDataRepository {
