@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/prayer_schedule.dart' show SunnahBundle;
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
 class SunanCard extends StatelessWidget {
@@ -15,10 +15,11 @@ class SunanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -26,21 +27,21 @@ class SunanCard extends StatelessWidget {
           CardTitle(
             sunan.headerTitle,
             icon: CupertinoIcons.sparkles,
-            iconColor: const Color(0xFFF59E0B),
+            iconColor: Palette.amber500,
             isDark: isDark,
           ),
           Container(
             margin: const EdgeInsets.only(top: 8, bottom: 10),
             height: 1,
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+            color: c.divider,
           ),
 
           // 1. Top Part: Time-based Sunnats
           if (sunan.timeBased.isNotEmpty) ...[
             Text(
               'سنت‌های دارای وقت و زمان‌دار:',
-              style: TextStyle(
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+              style: AppText.label.copyWith(
+                color: isDark ? c.textMuted : c.textSecondary,
                 fontSize: 11.0,
                 fontWeight: FontWeight.w700,
               ),
@@ -52,11 +53,11 @@ class SunanCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withValues(alpha: 0.04)
-                      : Colors.white.withValues(alpha: 0.70),
+                      ? Palette.white.withValues(alpha: 0.04)
+                      : Palette.white.withValues(alpha: 0.70),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0),
+                    color: isDark ? Palette.white.withValues(alpha: 0.08) : Palette.slate200,
                     width: 0.8,
                   ),
                 ),
@@ -65,10 +66,10 @@ class SunanCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.15),
+                        color: Palette.amber500.withValues(alpha: isDark ? 0.20 : 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(item.icon, color: const Color(0xFFF59E0B), size: 14),
+                      child: Icon(item.icon, color: Palette.amber500, size: 14),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -81,8 +82,8 @@ class SunanCard extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   item.title,
-                                  style: TextStyle(
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  style: AppText.label.copyWith(
+                                    color: c.textPrimary,
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -94,19 +95,19 @@ class SunanCard extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.22 : 0.12),
+                                    color: Palette.sky600.withValues(alpha: isDark ? 0.22 : 0.12),
                                     borderRadius: BorderRadius.circular(5),
                                     border: Border.all(
                                       color: isDark
-                                          ? const Color(0xFF38BDF8).withValues(alpha: 0.40)
-                                          : const Color(0xFF0284C7).withValues(alpha: 0.30),
+                                          ? Palette.sky400.withValues(alpha: 0.40)
+                                          : Palette.sky600.withValues(alpha: 0.30),
                                       width: 0.7,
                                     ),
                                   ),
                                   child: Text(
                                     item.timeHint!,
-                                    style: TextStyle(
-                                      color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                                    style: AppText.caption.copyWith(
+                                      color: c.accent,
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -118,8 +119,8 @@ class SunanCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             item.description,
-                            style: TextStyle(
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                            style: AppText.label.copyWith(
+                              color: isDark ? c.textMuted : c.textSecondary,
                               fontSize: 11.0,
                               fontWeight: FontWeight.w500,
                             ),
@@ -134,15 +135,15 @@ class SunanCard extends StatelessWidget {
             Container(
               margin: const EdgeInsets.symmetric(vertical: 8),
               height: 1,
-              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+              color: c.divider,
             ),
           ],
 
           // 2. Bottom Part: Timeless / Friday Sunnats
           Text(
             sunan.isFridaySpecial ? 'سنت‌ها و آداب مبارک جمعه:' : 'سنت‌های مستمر و آداب نیکو:',
-            style: TextStyle(
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+            style: AppText.label.copyWith(
+              color: isDark ? c.textMuted : c.textSecondary,
               fontSize: 11.0,
               fontWeight: FontWeight.w700,
             ),
@@ -155,11 +156,11 @@ class SunanCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withValues(alpha: 0.03)
-                      : Colors.white.withValues(alpha: 0.60),
+                      ? Palette.white.withValues(alpha: 0.03)
+                      : Palette.white.withValues(alpha: 0.60),
                   borderRadius: BorderRadius.circular(9),
                   border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFE2E8F0),
+                    color: isDark ? Palette.white.withValues(alpha: 0.06) : Palette.slate200,
                     width: 0.8,
                   ),
                 ),
@@ -170,12 +171,12 @@ class SunanCard extends StatelessWidget {
                       margin: const EdgeInsets.only(top: 2),
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.20 : 0.12),
+                        color: Palette.sky600.withValues(alpha: isDark ? 0.20 : 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         item.icon,
-                        color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                        color: c.accent,
                         size: 11,
                       ),
                     ),
@@ -186,18 +187,16 @@ class SunanCard extends StatelessWidget {
                         children: [
                           Text(
                             item.title,
-                            style: TextStyle(
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
-                              fontSize: 11.5,
+                            style: AppText.label.copyWith(
+                              color: c.textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 1),
                           Text(
                             item.description,
-                            style: TextStyle(
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                              fontSize: 10.5,
+                            style: AppText.caption.copyWith(
+                              color: isDark ? c.textMuted : c.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),

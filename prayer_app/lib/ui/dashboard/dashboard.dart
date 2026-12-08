@@ -7,7 +7,8 @@ import '../../core/theme_resolution.dart';
 import '../../data/islamic_data_repository.dart';
 import '../../platform/desktop_integration.dart';
 import '../azkar/azkar_view.dart';
-import '../background/landscape_svg.dart';
+import '../background/scene_backdrop.dart';
+import '../design/design_system.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/hadith_card.dart';
 import 'widgets/prayer_times_bar.dart';
@@ -48,6 +49,7 @@ class _DashboardState extends State<Dashboard> {
   late AppThemeMode _themeMode;
 
   late AzkarController _azkarController;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -66,6 +68,7 @@ class _DashboardState extends State<Dashboard> {
   @override
   void dispose() {
     _azkarController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -224,22 +227,17 @@ class _DashboardState extends State<Dashboard> {
     final sunanCard = SunanCard(sunan: schedule.sunan, isDark: isDark);
     final quranCard = QuranJuzCard(data: widget.data, now: widget.now, isDark: isDark);
 
-    return Stack(children: [
+    return Theme(
+      data: AppTheme.build(isDark: isDark),
+      child: Stack(children: [
       Positioned.fill(
-        child: LandscapeSvg(
+        child: SceneBackdrop(
           phase: schedule.phase,
+          isDark: isDark,
           now: widget.now,
           prayerTimes: schedule.prayerTimes,
           hijriDay: schedule.hijri.day,
-        ),
-      ),
-      Positioned.fill(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          color: isDark
-              ? Colors.black.withValues(alpha: 0.35)
-              : const Color(0xFFF8FAFC).withValues(alpha: 0.28),
+          scrollController: _scrollController,
         ),
       ),
       SafeArea(
@@ -247,10 +245,11 @@ class _DashboardState extends State<Dashboard> {
           macHeader,
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: Space.pageGutter, vertical: Space.sm),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 880),
+                  constraints: const BoxConstraints(maxWidth: Space.contentMaxWidth),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -263,13 +262,13 @@ class _DashboardState extends State<Dashboard> {
                         },
                       ),
                       StaggerItem(index: 0, child: todayCard),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: Space.cardGap),
                       StaggerItem(index: 1, child: unifiedPrayerBar),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: Space.cardGap),
                       StaggerItem(index: 2, child: metricsBar),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: Space.cardGap),
                       StaggerItem(index: 3, child: quranCard),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: Space.cardGap),
                       StaggerItem(
                         index: 4,
                         child: LayoutBuilder(builder: (context, constraints) {
@@ -280,7 +279,7 @@ class _DashboardState extends State<Dashboard> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Expanded(child: sunanCard),
-                                  const SizedBox(width: 14),
+                                  const SizedBox(width: Space.cardGap),
                                   Expanded(child: hadithCard),
                                 ],
                               ),
@@ -289,7 +288,7 @@ class _DashboardState extends State<Dashboard> {
                             return Column(
                               children: [
                                 sunanCard,
-                                const SizedBox(height: 14),
+                                const SizedBox(height: Space.cardGap),
                                 hadithCard,
                               ],
                             );
@@ -305,7 +304,8 @@ class _DashboardState extends State<Dashboard> {
           ),
         ]),
       ),
-    ]);
+    ]),
+    );
   }
 }
 

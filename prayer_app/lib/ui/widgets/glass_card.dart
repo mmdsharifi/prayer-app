@@ -2,6 +2,7 @@ import 'dart:async' show Timer;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import '../design/design_system.dart';
 
 // ─────────────────────── Liquid Glass Card & Foundations ───────────────────────
 
@@ -30,17 +31,18 @@ class _LiquidGlassCardState extends State<LiquidGlassCard> {
 
   @override
   Widget build(BuildContext context) {
-    final br = widget.borderRadius ?? BorderRadius.circular(18);
+    final br = widget.borderRadius ?? Radii.cardBr;
     final isDark = widget.isDark;
+    final c = AppColors.of(isDark);
 
     return AnimatedScale(
       scale: (_isPressed && widget.onTap != null) ? 0.985 : 1.0,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
+      duration: Motion.press,
+      curve: Motion.standard,
       child: ClipRRect(
         borderRadius: br,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          filter: ImageFilter.blur(sigmaX: Glass.blur, sigmaY: Glass.blur),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -49,71 +51,35 @@ class _LiquidGlassCardState extends State<LiquidGlassCard> {
                   ? (val) => setState(() => _isPressed = val)
                   : null,
               borderRadius: br,
-              splashColor: isDark
-                  ? const Color(0xFF38BDF8).withValues(alpha: 0.12)
-                  : const Color(0xFF0284C7).withValues(alpha: 0.08),
-              highlightColor: isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.02),
+              splashColor: c.splash,
+              highlightColor: c.pressHighlight,
               child: Container(
                 width: double.infinity,
                 padding: widget.padding,
                 decoration: BoxDecoration(
-                  gradient: isDark
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          stops: const [0.0, 0.45, 1.0],
-                          colors: [
-                            const Color(0xFF1E293B).withValues(alpha: 0.62), // Translucent Slate-Navy Glass Sheen
-                            const Color(0xFF0F172A).withValues(alpha: 0.70), // Midnight Blue Glass Body
-                            const Color(0xFF070D1A).withValues(alpha: 0.78), // Deep Obsidian Blue Base
-                          ],
-                        )
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          stops: const [0.0, 0.50, 1.0],
-                          colors: [
-                            const Color(0xFFFFFFFF).withValues(alpha: 0.88), // Pure Crisp White Glass Sheen
-                            const Color(0xFFF8FAFC).withValues(alpha: 0.80), // Airy Light Frosted Body
-                            const Color(0xFFEFF6FF).withValues(alpha: 0.74), // Subtle Morning Sky Tint Base
-                          ],
-                        ),
+                  gradient: c.glassGradient,
                   borderRadius: br,
                   border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF7DD3FC).withValues(alpha: 0.28) // Refractive Ice-Blue Glass Rim
-                        : const Color(0xFFFFFFFF).withValues(alpha: 0.95), // Specular White Glass Rim
-                    width: isDark ? 0.9 : 1.2,
+                    color: c.glassRim,
+                    width: isDark ? Glass.rimWidthDark : Glass.rimWidthLight,
                   ),
-                  boxShadow: isDark
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.38),
-                            blurRadius: 26,
-                            offset: const Offset(0, 8),
-                          ),
-                          BoxShadow(
-                            color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                            blurRadius: 18,
-                            spreadRadius: -2,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : [
-                          BoxShadow(
-                            color: const Color(0xFF0F172A).withValues(alpha: 0.07),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                          BoxShadow(
-                            color: const Color(0xFF38BDF8).withValues(alpha: 0.10),
-                            blurRadius: 16,
-                            spreadRadius: -2,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                  boxShadow: [
+                    BoxShadow(color: c.shadow, blurRadius: isDark ? 26 : 24, offset: const Offset(0, 8)),
+                    BoxShadow(color: c.glow, blurRadius: 18, spreadRadius: -2, offset: const Offset(0, 1)),
+                  ],
+                ),
+                // Top specular sheen: a thin highlight that reads as glass edge.
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: br,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.18],
+                    colors: [
+                      Colors.white.withValues(alpha: isDark ? 0.06 : 0.35),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
                 ),
                 child: widget.child,
               ),
@@ -200,7 +166,7 @@ class _DashboardRefreshButtonState extends State<DashboardRefreshButton>
         turns: _controller,
         child: Icon(
           CupertinoIcons.arrow_2_circlepath,
-          color: widget.isDark ? Colors.white : const Color(0xFF0F172A),
+          color: AppColors.of(widget.isDark).textPrimary,
           size: 15,
         ),
       ),
@@ -285,7 +251,9 @@ class CardTitle extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -295,12 +263,12 @@ class CardTitle extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: (iconColor ?? const Color(0xFF0284C7)).withValues(alpha: isDark ? 0.18 : 0.12),
-                    borderRadius: BorderRadius.circular(7),
+                    color: iconColor?.withValues(alpha: isDark ? 0.18 : 0.12) ?? c.accentSoft,
+                    borderRadius: const BorderRadius.all(Radius.circular(7)),
                   ),
                   child: Icon(
                     icon,
-                    color: iconColor ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                    color: iconColor ?? c.accent,
                     size: 14.5,
                   ),
                 ),
@@ -308,12 +276,7 @@ class CardTitle extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(
-                      color: textColor ?? (isDark ? Colors.white : const Color(0xFF0F172A)),
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                    ),
+                    style: AppText.cardTitle.c(textColor ?? c.textPrimary),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -326,4 +289,5 @@ class CardTitle extends StatelessWidget {
           ],
         ),
       );
+  }
 }

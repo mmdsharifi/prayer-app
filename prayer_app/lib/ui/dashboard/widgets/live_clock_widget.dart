@@ -1,7 +1,7 @@
 import 'dart:async' show Timer;
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/prayer_schedule.dart' show faDigits;
+import '../../design/design_system.dart';
 
 /// Digital Live Clock with Pulsating Animated Colon `:`
 class LiveClockWidget extends StatefulWidget {
@@ -60,7 +60,7 @@ class _LiveClockWidgetState extends State<LiveClockWidget>
     final time = widget.fixedTime ?? _currentTime;
     final hourStr = faDigits(time.hour.toString().padLeft(2, '0'));
     final minStr = faDigits(time.minute.toString().padLeft(2, '0'));
-    final isDark = widget.isDark;
+    final c = AppColors.of(widget.isDark);
 
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -71,15 +71,15 @@ class _LiveClockWidgetState extends State<LiveClockWidget>
           Icon(
             CupertinoIcons.clock,
             size: 14.0,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            color: c.textMuted,
           ),
           const SizedBox(width: 5),
           Text(
             hourStr,
-            style: TextStyle(
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            style: AppText.cardTitle.copyWith(
+              color: c.textPrimary,
               fontSize: 14.0,
-              fontWeight: FontWeight.w800,
+              letterSpacing: 0,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -89,20 +89,20 @@ class _LiveClockWidgetState extends State<LiveClockWidget>
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Text(
                 ':',
-                style: TextStyle(
-                  color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                style: AppText.cardTitle.copyWith(
+                  color: c.accent,
                   fontSize: 14.0,
-                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0,
                 ),
               ),
             ),
           ),
           Text(
             minStr,
-            style: TextStyle(
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            style: AppText.cardTitle.copyWith(
+              color: c.textPrimary,
               fontSize: 14.0,
-              fontWeight: FontWeight.w800,
+              letterSpacing: 0,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

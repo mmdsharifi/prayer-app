@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import '../../../core/prayer_schedule.dart';
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
 /// Next-prayer countdown card + compact prayer times strip (one row when wide).
@@ -15,25 +15,24 @@ class PrayerTimesBar extends StatelessWidget {
   });
 
   Widget _nextPrayerCard() {
+    final c = AppColors.of(isDark);
     final np = schedule.nextPrayer;
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       child: Center(
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(
-                  0xFF10B981,
-                ).withValues(alpha: isDark ? 0.22 : 0.16),
+                color: Palette.emerald500.withValues(alpha: isDark ? 0.22 : 0.16),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
                 CupertinoIcons.clock_solid,
-                color: Color(0xFF10B981),
+                color: Palette.emerald500,
                 size: 20,
               ),
             ),
@@ -45,12 +44,8 @@ class PrayerTimesBar extends StatelessWidget {
                 children: [
                   Text(
                     np != null ? 'تا ${np.label}' : 'اذان',
-                    style: TextStyle(
-                      color: isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF475569),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                    style: AppText.label.copyWith(
+                      color: isDark ? c.textMuted : c.textSecondary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -59,8 +54,8 @@ class PrayerTimesBar extends StatelessWidget {
                     np != null
                         ? '${faDigits(fmt(np.delta))} (ساعت ${faDigits(np.time)})'
                         : '--:--',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    style: AppText.label.copyWith(
+                      color: c.textPrimary,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -81,7 +76,7 @@ class PrayerTimesBar extends StatelessWidget {
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       child: Center(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -159,6 +154,7 @@ class PrayerCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
     final active = schedule.activePrayerKey == e.key;
     return AnimatedScale(
       scale: active ? 1.025 : 1.0,
@@ -178,30 +174,28 @@ class PrayerCell extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          const Color(0xFF10B981).withValues(alpha: 0.32),
-                          const Color(0xFF059669).withValues(alpha: 0.22),
+                          Palette.emerald500.withValues(alpha: 0.32),
+                          Palette.emerald600.withValues(alpha: 0.22),
                         ],
                       )
                     : LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          const Color(0xFF10B981).withValues(alpha: 0.20),
-                          const Color(0xFF059669).withValues(alpha: 0.12),
+                          Palette.emerald500.withValues(alpha: 0.20),
+                          Palette.emerald600.withValues(alpha: 0.12),
                         ],
                       ),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
                   color: isDark
-                      ? const Color(0xFF34D399).withValues(alpha: 0.65)
-                      : const Color(0xFF059669).withValues(alpha: 0.45),
+                      ? Palette.emerald400.withValues(alpha: 0.65)
+                      : Palette.emerald600.withValues(alpha: 0.45),
                   width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(
-                      0xFF10B981,
-                    ).withValues(alpha: isDark ? 0.25 : 0.15),
+                    color: Palette.emerald500.withValues(alpha: isDark ? 0.25 : 0.15),
                     blurRadius: 10,
                     offset: const Offset(0, 2),
                   ),
@@ -215,35 +209,29 @@ class PrayerCell extends StatelessWidget {
               _pIcons[e.key] ?? CupertinoIcons.clock,
               size: compact ? 14 : 16,
               color: active
-                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
-                  : (isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF64748B)),
+                  ? (c.active)
+                  : (c.textMuted),
             ),
             const SizedBox(height: 3),
             Text(
               e.value.replaceAll('اذان ', ''),
-              style: TextStyle(
+              style: AppText.label.copyWith(
+                color: active
+                    ? (c.active)
+                    : (c.textMuted),
                 fontSize: compact ? 10.0 : 11.0,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active
-                    ? (isDark
-                          ? const Color(0xFF34D399)
-                          : const Color(0xFF047857))
-                    : (isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF64748B)),
               ),
             ),
             const SizedBox(height: 1),
             Text(
               faDigits(schedule.prayerTimes[e.key] ?? '--:--'),
-              style: TextStyle(
+              style: AppText.label.copyWith(
+                color: c.textPrimary,
                 fontSize: compact ? 11.5 : 12.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
                 fontFeatures: const [FontFeature.tabularFigures()],
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
             ),
           ],

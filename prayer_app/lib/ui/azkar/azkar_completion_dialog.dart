@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
+import '../design/design_system.dart';
 import 'widgets/confetti.dart';
 
 // ─────────────────────── Azkar Completion Celebratory Dialog ───────────────────────
@@ -31,7 +32,7 @@ class AzkarCompletionDialog extends StatefulWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: isDark ? 0.65 : 0.45),
+      barrierColor: Palette.black.withValues(alpha: isDark ? 0.65 : 0.45),
       builder: (dialogCtx) => AzkarCompletionDialog(
         categoryTitle: categoryTitle,
         isDark: isDark,
@@ -60,14 +61,14 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
     );
 
     const colors = [
-      Color(0xFF10B981), // Emerald
-      Color(0xFF38BDF8), // Sky Blue
-      Color(0xFFF59E0B), // Gold / Amber
+      Palette.emerald500, // Emerald
+      Palette.sky400, // Sky Blue
+      Palette.amber500, // Gold / Amber
       Color(0xFF8B5CF6), // Purple
       Color(0xFFEC4899), // Pink
-      Color(0xFF34D399), // Mint
-      Color(0xFFFBBF24), // Yellow
-      Colors.white,
+      Palette.emerald400, // Mint
+      Palette.amber400, // Yellow
+      Palette.white,
     ];
 
     _particles = List.generate(65, (i) {
@@ -98,6 +99,7 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
+    final c = AppColors.of(isDark);
 
     return Stack(
       alignment: Alignment.center,
@@ -125,7 +127,7 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(Radii.xl),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
                 child: Container(
@@ -136,36 +138,36 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              const Color(0xFF1E293B).withValues(alpha: 0.92),
-                              const Color(0xFF0F172A).withValues(alpha: 0.95),
-                              const Color(0xFF070D1A).withValues(alpha: 0.98),
+                              Palette.slate800.withValues(alpha: 0.92),
+                              Palette.slate900.withValues(alpha: 0.95),
+                              Palette.slate950.withValues(alpha: 0.98),
                             ],
                           )
                         : LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Colors.white.withValues(alpha: 0.96),
-                              const Color(0xFFF8FAFC).withValues(alpha: 0.92),
-                              const Color(0xFFEFF6FF).withValues(alpha: 0.94),
+                              Palette.white.withValues(alpha: 0.96),
+                              Palette.slate50.withValues(alpha: 0.92),
+                              Palette.sky50.withValues(alpha: 0.94),
                             ],
                           ),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(Radii.xl),
                     border: Border.all(
                       color: isDark
-                          ? const Color(0xFF34D399).withValues(alpha: 0.35)
-                          : const Color(0xFF10B981).withValues(alpha: 0.40),
+                          ? Palette.emerald400.withValues(alpha: 0.35)
+                          : Palette.emerald500.withValues(alpha: 0.40),
                       width: 1.2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.25 : 0.15),
+                        color: Palette.emerald500.withValues(alpha: isDark ? 0.25 : 0.15),
                         blurRadius: 32,
                         spreadRadius: 2,
                         offset: const Offset(0, 8),
                       ),
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.08),
+                        color: Palette.black.withValues(alpha: isDark ? 0.40 : 0.08),
                         blurRadius: 24,
                         offset: const Offset(0, 12),
                       ),
@@ -181,13 +183,13 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF10B981), Color(0xFF059669)],
+                            colors: [Palette.emerald500, Palette.emerald600],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.45),
+                              color: Palette.emerald500.withValues(alpha: 0.45),
                               blurRadius: 20,
                               offset: const Offset(0, 6),
                             ),
@@ -195,7 +197,7 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                         ),
                         child: const Icon(
                           CupertinoIcons.checkmark_seal_fill,
-                          color: Colors.white,
+                          color: Palette.white,
                           size: 38,
                         ),
                       ),
@@ -205,7 +207,7 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                       Text(
                         '«الْحَمْدُ لِلَّٰهِ»',
                         style: TextStyle(
-                          color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                          color: c.highlight,
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.3,
@@ -218,7 +220,7 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                       Text(
                         'اذکار امروز خوانده شده',
                         style: TextStyle(
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: c.textPrimary,
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -228,10 +230,8 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
 
                       Text(
                         'تمام ${widget.categoryTitle} به لطف خداوند با موفقیت و تسبیح به پایان رسید.',
-                        style: TextStyle(
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                        style: AppText.body.copyWith(
+                          color: c.textMuted,
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -242,18 +242,18 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: (isDark ? const Color(0xFF10B981) : const Color(0xFF059669))
+                          color: (isDark ? Palette.emerald500 : Palette.emerald600)
                               .withValues(alpha: isDark ? 0.12 : 0.08),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: Radii.mdBr,
                           border: Border.all(
-                            color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.25 : 0.20),
+                            color: Palette.emerald500.withValues(alpha: isDark ? 0.25 : 0.20),
                             width: 0.8,
                           ),
                         ),
                         child: Text(
                           '«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»',
                           style: TextStyle(
-                            color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857),
+                            color: isDark ? Palette.emerald300 : c.active,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             fontStyle: FontStyle.italic,
@@ -269,12 +269,12 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                         child: Container(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF10B981), Color(0xFF059669)],
+                              colors: [Palette.emerald500, Palette.emerald600],
                             ),
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                                color: Palette.emerald500.withValues(alpha: 0.35),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -293,12 +293,12 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(CupertinoIcons.house_fill, color: Colors.white, size: 17),
+                                    Icon(CupertinoIcons.house_fill, color: Palette.white, size: 17),
                                     SizedBox(width: 8),
                                     Text(
                                       'بازگشت به صفحه اصلی',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: Palette.white,
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -322,14 +322,14 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                               Navigator.of(context).pop(); // Close dialog
                               widget.onReviewAzkar?.call();
                             },
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: Radii.mdBr,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               child: Center(
                                 child: Text(
                                   'مرور مجدد ذکرها',
                                   style: TextStyle(
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                    color: c.textMuted,
                                     fontSize: 13.0,
                                     fontWeight: FontWeight.w700,
                                   ),

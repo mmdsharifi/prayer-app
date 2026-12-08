@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/azkar_controller.dart';
 import '../../../core/prayer_schedule.dart' show faDigits;
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
 class ZikrProgressCard extends StatelessWidget {
@@ -20,10 +21,11 @@ class ZikrProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       onTap: onTap,
       child: Center(
         child: Row(
@@ -41,25 +43,24 @@ class ZikrProgressCard extends StatelessWidget {
                     strokeWidth: 4.0,
                     strokeCap: StrokeCap.round,
                     backgroundColor: isDark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.black.withValues(alpha: 0.08),
+                        ? Palette.white.withValues(alpha: 0.10)
+                        : Palette.black.withValues(alpha: 0.08),
                     valueColor: AlwaysStoppedAnimation<Color>(
                       azkarInfo.isCompleted
-                          ? const Color(0xFF10B981)
+                          ? Palette.emerald500
                           : (azkarInfo.percentage > 0
-                              ? const Color(0xFF0284C7)
-                              : (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))),
+                              ? Palette.sky600
+                              : (isDark ? Palette.amber500 : c.highlightStrong)),
                     ),
                   ),
                 ),
                 if (azkarInfo.isCompleted)
-                  const Icon(CupertinoIcons.checkmark_alt, color: Color(0xFF10B981), size: 20)
+                  const Icon(CupertinoIcons.checkmark_alt, color: Palette.emerald500, size: 20)
                 else
                   Text(
                     '${faDigits('${(azkarInfo.percentage * 100).round()}')}٪',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      fontSize: 10.5,
+                    style: AppText.caption.copyWith(
+                      color: c.textPrimary,
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -86,16 +87,15 @@ class ZikrProgressCard extends StatelessWidget {
                                   : CupertinoIcons.moon_stars_fill,
                               size: 13,
                               color: activeAzkarCategory == 'morning'
-                                  ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFFD97706))
-                                  : (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                                  ? (isDark ? c.highlight : c.highlightStrong)
+                                  : (c.accent),
                             ),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 activeAzkarCategory == 'morning' ? 'اذکار صبح' : 'اذکار شام',
-                                style: TextStyle(
-                                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
-                                  fontSize: 11.5,
+                                style: AppText.label.copyWith(
+                                  color: c.highlight,
                                   fontWeight: FontWeight.w700,
                                   height: 1.1,
                                 ),
@@ -111,9 +111,8 @@ class ZikrProgressCard extends StatelessWidget {
                         children: [
                           Text(
                             'قرائت و تسبیح',
-                            style: TextStyle(
-                              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-                              fontSize: 10.5,
+                            style: AppText.caption.copyWith(
+                              color: c.accent,
                               fontWeight: FontWeight.w700,
                               height: 1.1,
                             ),
@@ -122,7 +121,7 @@ class ZikrProgressCard extends StatelessWidget {
                           Icon(
                             CupertinoIcons.chevron_left,
                             size: 11,
-                            color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                            color: c.accent,
                           ),
                         ],
                       ),
@@ -134,11 +133,8 @@ class ZikrProgressCard extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: azkarInfo.statusTitle,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
+                          style: AppText.cardTitle.copyWith(
+                            color: c.textPrimary,
                             height: 1.2,
                           ),
                         ),
@@ -146,10 +142,8 @@ class ZikrProgressCard extends StatelessWidget {
                           const TextSpan(text: ' '),
                           TextSpan(
                             text: azkarInfo.countSummary,
-                            style: TextStyle(
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                            style: AppText.label.copyWith(
+                              color: c.textMuted,
                               height: 1.2,
                             ),
                           ),

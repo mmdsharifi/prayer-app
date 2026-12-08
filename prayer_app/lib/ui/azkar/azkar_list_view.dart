@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/azkar_controller.dart';
 import '../../core/dhikr_model.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
+import '../design/design_system.dart';
 import '../widgets/pressable_scale.dart';
 import 'azkar_formatters.dart';
 import 'azkar_story_view.dart' show AzkarStoryView;
@@ -89,6 +90,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
+    final c = AppColors.of(isDark);
     final dhikr = widget.dhikr;
     final count = widget.controller.getCount(dhikr.id);
     final isDone = widget.controller.isDhikrCompleted(dhikr.id, dhikr.count);
@@ -100,20 +102,18 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.75)
-              : Colors.white.withValues(alpha: 0.90),
-          borderRadius: BorderRadius.circular(16),
+              ? Palette.slate900.withValues(alpha: 0.75)
+              : Palette.white.withValues(alpha: 0.90),
+          borderRadius: Radii.lgBr,
           border: Border.all(
             color: isDone
-                ? const Color(0xFF10B981).withValues(alpha: 0.4)
-                : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0xFFE2E8F0)),
+                ? Palette.emerald500.withValues(alpha: 0.4)
+                : (isDark ? c.divider : Palette.slate200),
             width: isDone ? 1.2 : 0.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              color: Palette.black.withValues(alpha: isDark ? 0.25 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -141,20 +141,15 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                             decoration: BoxDecoration(
                               color:
                                   (isDone
-                                          ? const Color(0xFF10B981)
-                                          : const Color(0xFF0284C7))
+                                          ? Palette.emerald500
+                                          : Palette.sky600)
                                       .withValues(alpha: isDark ? 0.20 : 0.12),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: Radii.smBr,
                             ),
                             child: Text(
                               faDigits('${widget.index + 1}'),
-                              style: TextStyle(
-                                color: isDone
-                                    ? const Color(0xFF10B981)
-                                    : (isDark
-                                          ? const Color(0xFF38BDF8)
-                                          : const Color(0xFF0284C7)),
-                                fontSize: 11.5,
+                              style: AppText.label.copyWith(
+                                color: isDone ? Palette.emerald500 : c.accent,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -164,9 +159,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                             child: Text(
                               formatDhikrHeaderTitle(dhikr),
                               style: TextStyle(
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
+                                color: c.textPrimary,
                                 fontSize: 13.0,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -186,17 +179,17 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                       ),
                       decoration: BoxDecoration(
                         color: isDone
-                            ? const Color(
-                                0xFF10B981,
-                              ).withValues(alpha: isDark ? 0.25 : 0.15)
-                            : const Color(
-                                0xFF0284C7,
-                              ).withValues(alpha: isDark ? 0.22 : 0.12),
+                            ? Palette.emerald500.withValues(
+                                alpha: isDark ? 0.25 : 0.15,
+                              )
+                            : Palette.sky600.withValues(
+                                alpha: isDark ? 0.22 : 0.12,
+                              ),
                         borderRadius: BorderRadius.circular(9),
                         border: Border.all(
                           color: isDone
-                              ? const Color(0xFF10B981).withValues(alpha: 0.5)
-                              : const Color(0xFF0284C7).withValues(alpha: 0.3),
+                              ? Palette.emerald500.withValues(alpha: 0.5)
+                              : Palette.sky600.withValues(alpha: 0.3),
                           width: 0.8,
                         ),
                       ),
@@ -208,25 +201,16 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                                 ? CupertinoIcons.check_mark_circled_solid
                                 : CupertinoIcons.hand_draw_fill,
                             size: 13,
-                            color: isDone
-                                ? const Color(0xFF10B981)
-                                : (isDark
-                                      ? const Color(0xFF38BDF8)
-                                      : const Color(0xFF0284C7)),
+                            color: isDone ? Palette.emerald500 : c.accent,
                           ),
                           const SizedBox(width: 5),
                           SmoothAnimatedCountText(
                             text:
                                 '${faDigits('$count')}/${faDigits('${dhikr.count}')}',
-                            style: TextStyle(
+                            style: AppText.label.copyWith(
                               color: isDone
-                                  ? (isDark
-                                        ? const Color(0xFF6EE7B7)
-                                        : const Color(0xFF047857))
-                                  : (isDark
-                                        ? const Color(0xFF38BDF8)
-                                        : const Color(0xFF0284C7)),
-                              fontSize: 11.5,
+                                  ? (isDark ? Palette.emerald300 : c.active)
+                                  : c.accent,
                               fontWeight: FontWeight.w800,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -249,9 +233,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                 child: SelectableText(
                   dhikr.arabic,
                   style: TextStyle(
-                    color: isDark
-                        ? const Color(0xFFFFFBEB)
-                        : const Color(0xFF0F172A),
+                    color: isDark ? Palette.amber50 : c.textPrimary,
                     fontSize: 17.5,
                     fontWeight: FontWeight.w500,
                     height: 2.1,
@@ -273,16 +255,14 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                   ),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withValues(alpha: 0.02)
-                        : const Color(0xFFF8FAFC),
+                        ? Palette.white.withValues(alpha: 0.02)
+                        : Palette.slate50,
                     borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(16),
                     ),
                     border: Border(
                       top: BorderSide(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : const Color(0xFFF1F5F9),
+                        color: isDark ? c.subtleFill : Palette.slate100,
                         width: 0.8,
                       ),
                     ),
@@ -294,17 +274,13 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                             ? CupertinoIcons.chevron_up
                             : CupertinoIcons.chevron_down,
                         size: 12,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF64748B),
+                        color: c.textMuted,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         _isExpanded ? 'مشاهده کمتر' : 'مشاهده بیشتر',
                         style: TextStyle(
-                          color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF64748B),
+                          color: c.textMuted,
                           fontSize: 11.0,
                           fontWeight: FontWeight.w600,
                         ),
@@ -317,15 +293,15 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
               // Smooth Animated Expanded Details Section
               AnimatedSize(
                 duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
+                curve: Motion.emphasized,
                 alignment: Alignment.topCenter,
                 child: _isExpanded
                     ? Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? Colors.black.withValues(alpha: 0.25)
-                              : const Color(0xFFF8FAFC),
+                              ? Palette.black.withValues(alpha: 0.25)
+                              : Palette.slate50,
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(16),
                           ),
@@ -337,10 +313,10 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                               title: 'ترجمه فارسی',
                               content: dhikr.translationFa,
                               icon: CupertinoIcons.chat_bubble_text_fill,
-                              iconColor: const Color(0xFF38BDF8),
+                              iconColor: Palette.sky400,
                               textColor: isDark
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : const Color(0xFF1E293B),
+                                  ? Palette.white.withValues(alpha: 0.9)
+                                  : Palette.slate800,
                               isDark: isDark,
                             ),
                             const SizedBox(height: 12),
@@ -348,9 +324,9 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                               title: 'مانای کوردی سۆرانی',
                               content: dhikr.translationKu,
                               icon: CupertinoIcons.globe,
-                              iconColor: const Color(0xFFF59E0B),
+                              iconColor: Palette.amber500,
                               textColor: isDark
-                                  ? const Color(0xFFFDE68A)
+                                  ? Palette.amber200
                                   : const Color(0xFF92400E),
                               isDark: isDark,
                             ),
@@ -360,7 +336,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                                 title: 'فضیلت و پاداش',
                                 content: dhikr.virtue,
                                 icon: CupertinoIcons.sparkles,
-                                iconColor: const Color(0xFF10B981),
+                                iconColor: Palette.emerald500,
                                 textColor: isDark
                                     ? const Color(0xFFA7F3D0)
                                     : const Color(0xFF065F46),
@@ -374,9 +350,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                                 content: dhikr.source,
                                 icon: CupertinoIcons.bookmark_fill,
                                 iconColor: const Color(0xFF818CF8),
-                                textColor: isDark
-                                    ? const Color(0xFF94A3B8)
-                                    : const Color(0xFF64748B),
+                                textColor: c.textMuted,
                                 isDark: isDark,
                                 isSmall: true,
                               ),

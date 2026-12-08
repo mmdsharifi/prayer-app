@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/azkar_controller.dart';
 import '../../core/dhikr_model.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
+import '../design/design_system.dart';
 import 'azkar_formatters.dart';
 import 'widgets/story_card_interactive.dart';
 import 'widgets/story_counter_button.dart';
@@ -28,6 +29,7 @@ class AzkarStoryView extends StatelessWidget {
       return const Center(child: Text('موردی برای نمایش وجود ندارد.'));
     }
 
+    final c = AppColors.of(isDark);
     final currentIndex = controller.storyIndex;
     final dhikr = list[currentIndex];
     final currentCount = controller.getCount(dhikr.id);
@@ -69,7 +71,7 @@ class AzkarStoryView extends StatelessWidget {
                         constraints: BoxConstraints(maxWidth: cardMaxWidth),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
-                          switchInCurve: Curves.easeOutCubic,
+                          switchInCurve: Motion.standard,
                           switchOutCurve: Curves.easeInCubic,
                           transitionBuilder: (child, animation) {
                             return FadeTransition(
@@ -90,18 +92,18 @@ class AzkarStoryView extends StatelessWidget {
                               width: double.infinity,
                               decoration: BoxDecoration(
                                 color: isDark
-                                    ? const Color(0xFF0F172A).withValues(alpha: 0.75)
-                                    : Colors.white.withValues(alpha: 0.90),
-                                borderRadius: BorderRadius.circular(16),
+                                    ? Palette.slate900.withValues(alpha: 0.75)
+                                    : Palette.white.withValues(alpha: 0.90),
+                                borderRadius: Radii.lgBr,
                                 border: Border.all(
                                   color: isDone
-                                      ? const Color(0xFF10B981).withValues(alpha: 0.4)
-                                      : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0)),
+                                      ? Palette.emerald500.withValues(alpha: 0.4)
+                                      : (isDark ? c.divider : Palette.slate200),
                                   width: isDone ? 1.2 : 0.8,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                                    color: Palette.black.withValues(alpha: isDark ? 0.25 : 0.04),
                                     blurRadius: 10,
                                     offset: const Offset(0, 3),
                                   ),
@@ -119,17 +121,14 @@ class AzkarStoryView extends StatelessWidget {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: (isDone ? const Color(0xFF10B981) : const Color(0xFF0284C7))
+                                          color: (isDone ? Palette.emerald500 : Palette.sky600)
                                               .withValues(alpha: isDark ? 0.20 : 0.12),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: Radii.smBr,
                                         ),
                                         child: Text(
                                           faDigits('${currentIndex + 1}'),
-                                          style: TextStyle(
-                                            color: isDone
-                                                ? const Color(0xFF10B981)
-                                                : (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
-                                            fontSize: 11.5,
+                                          style: AppText.label.copyWith(
+                                            color: isDone ? Palette.emerald500 : c.accent,
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
@@ -139,7 +138,7 @@ class AzkarStoryView extends StatelessWidget {
                                         child: Text(
                                           formatDhikrHeaderTitle(dhikr),
                                           style: TextStyle(
-                                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                            color: c.textPrimary,
                                             fontSize: 13.0,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -160,7 +159,7 @@ class AzkarStoryView extends StatelessWidget {
                                     dhikr.arabic,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: isDark ? const Color(0xFFFFFBEB) : const Color(0xFF0F172A),
+                                      color: isDark ? Palette.amber50 : c.textPrimary,
                                       fontSize: arabicFontSize,
                                       fontWeight: FontWeight.w500,
                                       height: 2.25,
@@ -178,12 +177,12 @@ class AzkarStoryView extends StatelessWidget {
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                       decoration: BoxDecoration(
                                         color: isDark
-                                            ? Colors.white.withValues(alpha: 0.02)
-                                            : const Color(0xFFF8FAFC),
+                                            ? Palette.white.withValues(alpha: 0.02)
+                                            : Palette.slate50,
                                         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
                                         border: Border(
                                           top: BorderSide(
-                                            color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                                            color: isDark ? c.subtleFill : Palette.slate100,
                                             width: 0.8,
                                           ),
                                         ),
@@ -193,13 +192,13 @@ class AzkarStoryView extends StatelessWidget {
                                           Icon(
                                             controller.isDetailsExpanded ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down,
                                             size: 12,
-                                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                            color: c.textMuted,
                                           ),
                                           const SizedBox(width: 5),
                                           Text(
                                             controller.isDetailsExpanded ? 'مشاهده کمتر' : 'مشاهده بیشتر',
                                             style: TextStyle(
-                                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                              color: c.textMuted,
                                               fontSize: 11.0,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -212,15 +211,15 @@ class AzkarStoryView extends StatelessWidget {
                                   // Smooth Animated Details Content
                                   AnimatedSize(
                                     duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeInOutCubic,
+                                    curve: Motion.emphasized,
                                     alignment: Alignment.topCenter,
                                     child: controller.isDetailsExpanded
                                         ? Container(
                                             padding: const EdgeInsets.all(16),
                                             decoration: BoxDecoration(
                                               color: isDark
-                                                  ? Colors.black.withValues(alpha: 0.25)
-                                                  : const Color(0xFFF8FAFC),
+                                                  ? Palette.black.withValues(alpha: 0.25)
+                                                  : Palette.slate50,
                                               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
                                             ),
                                             child: _buildUnifiedDetailsContent(dhikr, isDark, isPhone),
@@ -263,23 +262,22 @@ class AzkarStoryView extends StatelessWidget {
     required int totalCount,
     required bool isDark,
   }) {
+    final c = AppColors.of(isDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF070D1A).withValues(alpha: 0.92)
-            : Colors.white.withValues(alpha: 0.95),
+            ? Palette.slate950.withValues(alpha: 0.92)
+            : Palette.white.withValues(alpha: 0.95),
         border: Border(
           top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFE2E8F0),
+            color: isDark ? c.divider : Palette.slate200,
             width: 0.8,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+            color: Palette.black.withValues(alpha: isDark ? 0.35 : 0.06),
             blurRadius: 16,
             offset: const Offset(0, -4),
           ),
@@ -327,13 +325,14 @@ class AzkarStoryView extends StatelessWidget {
     required VoidCallback? onTap,
     required bool isDark,
   }) {
+    final c = AppColors.of(isDark);
     return Tooltip(
       message: tooltip,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: isEnabled ? onTap : null,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: Radii.lgBr,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             width: 48,
@@ -342,7 +341,7 @@ class AzkarStoryView extends StatelessWidget {
               color: isDark
                   ? Colors.white.withValues(alpha: isEnabled ? 0.09 : 0.03)
                   : Colors.black.withValues(alpha: isEnabled ? 0.06 : 0.02),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: Radii.lgBr,
               border: Border.all(
                 color: isDark
                     ? Colors.white.withValues(alpha: isEnabled ? 0.14 : 0.04)
@@ -355,7 +354,7 @@ class AzkarStoryView extends StatelessWidget {
                 icon,
                 size: 20,
                 color: isEnabled
-                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                    ? c.textPrimary
                     : (isDark ? Colors.white24 : Colors.black26),
               ),
             ),
@@ -399,6 +398,7 @@ class AzkarStoryView extends StatelessWidget {
   }
 
   Widget _buildUnifiedDetailsContent(DhikrItem dhikr, bool isDark, bool isPhone) {
+    final c = AppColors.of(isDark);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -408,8 +408,8 @@ class AzkarStoryView extends StatelessWidget {
             title: 'ترجمه فارسی',
             content: dhikr.translationFa,
             icon: CupertinoIcons.text_quote,
-            iconColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            textColor: isDark ? Colors.white.withValues(alpha: 0.92) : const Color(0xFF1E293B),
+            iconColor: c.textMuted,
+            textColor: isDark ? Palette.white.withValues(alpha: 0.92) : Palette.slate800,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -421,8 +421,8 @@ class AzkarStoryView extends StatelessWidget {
             title: 'مانای کوردی سۆرانی',
             content: dhikr.translationKu,
             icon: CupertinoIcons.globe,
-            iconColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            textColor: isDark ? Colors.white.withValues(alpha: 0.88) : const Color(0xFF1E293B),
+            iconColor: c.textMuted,
+            textColor: isDark ? Palette.white.withValues(alpha: 0.88) : Palette.slate800,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -434,8 +434,8 @@ class AzkarStoryView extends StatelessWidget {
             title: 'فضیلت و پاداش ذکر',
             content: dhikr.virtue,
             icon: CupertinoIcons.sparkles,
-            iconColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            textColor: isDark ? Colors.white70 : const Color(0xFF334155),
+            iconColor: c.textMuted,
+            textColor: isDark ? Colors.white70 : Palette.slate700,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -447,8 +447,8 @@ class AzkarStoryView extends StatelessWidget {
             title: 'منبع و تخریج حدیث',
             content: dhikr.source,
             icon: CupertinoIcons.bookmark,
-            iconColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-            textColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            iconColor: isDark ? Palette.slate500 : Palette.slate400,
+            textColor: c.textMuted,
             isDark: isDark,
             isSmall: true,
           ),
@@ -467,8 +467,8 @@ class AzkarStoryView extends StatelessWidget {
     required bool isDark,
     bool isSmall = false,
   }) {
-    final titleGrey = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final bodyText = isDark ? Colors.white.withValues(alpha: 0.90) : const Color(0xFF1E293B);
+    final titleGrey = AppColors.of(isDark).textMuted;
+    final bodyText = isDark ? Palette.white.withValues(alpha: 0.90) : Palette.slate800;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,7 +491,7 @@ class AzkarStoryView extends StatelessWidget {
         SelectableText(
           content,
           style: TextStyle(
-            color: isSmall ? (isDark ? Colors.white60 : const Color(0xFF64748B)) : bodyText,
+            color: isSmall ? (isDark ? Colors.white60 : Palette.slate500) : bodyText,
             fontSize: isSmall ? 12.0 : 14.5,
             fontWeight: isSmall ? FontWeight.w500 : FontWeight.w400,
             height: 1.8,

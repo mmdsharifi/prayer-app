@@ -5,6 +5,7 @@ import 'core/prayer_schedule.dart';
 import 'data/islamic_data_repository.dart';
 import 'platform/desktop_integration.dart';
 import 'ui/dashboard/dashboard.dart';
+import 'ui/design/design_system.dart';
 
 class PrayerApp extends StatelessWidget {
   const PrayerApp({super.key});
@@ -12,12 +13,8 @@ class PrayerApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'اذکار من',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Estedad',
-          fontFamilyFallback: const ['Vazirmatn'],
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F3D2E)),
-        ),
+        theme: AppTheme.build(isDark: false),
+        darkTheme: AppTheme.build(isDark: true),
         home: const HomePage(),
       );
 }

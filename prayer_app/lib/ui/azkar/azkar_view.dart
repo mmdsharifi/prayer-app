@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../core/azkar_controller.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../../core/prayer_data.dart';
+import '../design/design_system.dart';
 import 'azkar_completion_dialog.dart';
 import 'azkar_list_view.dart';
 import 'azkar_story_view.dart';
@@ -164,7 +165,7 @@ class _AzkarViewState extends State<AzkarView> {
           return Directionality(
             textDirection: TextDirection.rtl,
             child: Scaffold(
-              backgroundColor: isDark ? const Color(0xFF070D1A) : const Color(0xFFF1F5F9),
+              backgroundColor: isDark ? Palette.slate950 : Palette.slate100,
               body: Stack(
                 children: [
                   // Subtle ambient background gradient
@@ -175,14 +176,8 @@ class _AzkarViewState extends State<AzkarView> {
                           center: Alignment.topCenter,
                           radius: 1.2,
                           colors: isDark
-                              ? [
-                                  const Color(0xFF0F172A),
-                                  const Color(0xFF070D1A),
-                                ]
-                              : [
-                                  const Color(0xFFE2E8F0),
-                                  const Color(0xFFF8FAFC),
-                                ],
+                              ? [Palette.slate900, Palette.slate950]
+                              : [Palette.slate200, Palette.slate50],
                         ),
                       ),
                     ),
@@ -198,7 +193,7 @@ class _AzkarViewState extends State<AzkarView> {
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 280),
-                            switchInCurve: Curves.easeOutCubic,
+                            switchInCurve: Motion.standard,
                             switchOutCurve: Curves.easeInCubic,
                             child: _controller.isStoryMode
                                 ? AzkarStoryView(
@@ -226,6 +221,7 @@ class _AzkarViewState extends State<AzkarView> {
   }
 
   Widget _buildHeader(bool isDark) {
+    final c = AppColors.of(isDark);
     final progress = _controller.getProgress();
     final counts = _controller.getProgressCounts();
 
@@ -233,13 +229,11 @@ class _AzkarViewState extends State<AzkarView> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF0F172A).withValues(alpha: 0.85)
-            : Colors.white.withValues(alpha: 0.90),
+            ? Palette.slate900.withValues(alpha: 0.85)
+            : Palette.white.withValues(alpha: 0.90),
         border: Border(
           bottom: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFE2E8F0),
+            color: isDark ? c.divider : Palette.slate200,
             width: 0.8,
           ),
         ),
@@ -257,25 +251,20 @@ class _AzkarViewState extends State<AzkarView> {
                 isMorning ? CupertinoIcons.sun_max_fill : CupertinoIcons.moon_stars_fill,
                 size: 15,
                 color: isMorning
-                    ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFFD97706))
-                    : (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                    ? (isDark ? c.highlight : c.highlightStrong)
+                    : c.accent,
               ),
               const SizedBox(width: 5),
               Text(
                 isMorning ? 'اذکار صبح' : 'اذکار شام',
-                style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                ),
+                style: AppText.cardTitle.copyWith(color: c.textPrimary),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 child: Text(
                   '•',
                   style: TextStyle(
-                    color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                    color: isDark ? Colors.white38 : Palette.slate400,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -292,10 +281,10 @@ class _AzkarViewState extends State<AzkarView> {
                       : Colors.black.withValues(alpha: 0.08),
                   valueColor: AlwaysStoppedAnimation<Color>(
                     progress >= 1.0
-                        ? const Color(0xFF10B981)
+                        ? Palette.emerald500
                         : (progress > 0
-                            ? const Color(0xFF0284C7)
-                            : (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))),
+                            ? Palette.sky600
+                            : (isDark ? Palette.amber500 : Palette.amber600)),
                   ),
                 ),
               ),
@@ -303,7 +292,7 @@ class _AzkarViewState extends State<AzkarView> {
               Text(
                 '${faDigits('${counts.completed}')}/${faDigits('${counts.total}')} خوانده‌شده',
                 style: TextStyle(
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: c.textMuted,
                   fontSize: 12.0,
                   fontWeight: FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -317,12 +306,10 @@ class _AzkarViewState extends State<AzkarView> {
             decoration: BoxDecoration(
               color: isDark
                   ? Colors.black.withValues(alpha: 0.35)
-                  : const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+                  : Palette.slate200.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFCBD5E1),
+                color: isDark ? c.divider : Palette.slate300,
                 width: 0.8,
               ),
             ),
@@ -352,7 +339,7 @@ class _AzkarViewState extends State<AzkarView> {
             tooltip: 'بستن (Esc)',
             icon: Icon(
               CupertinoIcons.xmark_circle_fill,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              color: isDark ? Colors.white60 : c.textMuted,
               size: 24,
             ),
             onPressed: () => Navigator.of(context).maybePop(),
@@ -383,13 +370,13 @@ class _AzkarViewState extends State<AzkarView> {
                       icon: Icon(
                         CupertinoIcons.arrow_counterclockwise,
                         size: 13,
-                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                        color: isDark ? Colors.white60 : c.textMuted,
                       ),
                       label: Text(
                         'ریست این بخش',
                         style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          color: isDark ? Colors.white60 : c.textMuted,
                         ),
                       ),
                     ),
@@ -412,7 +399,7 @@ class _AzkarViewState extends State<AzkarView> {
                     tooltip: 'شروع مجدد این بخش',
                     icon: Icon(
                       CupertinoIcons.arrow_counterclockwise,
-                      color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      color: isDark ? Colors.white60 : c.textMuted,
                       size: 18,
                     ),
                     onPressed: () => _controller.resetCategory(_controller.activeCategory),
@@ -435,22 +422,23 @@ class _AzkarViewState extends State<AzkarView> {
     required VoidCallback onTap,
     required bool isDark,
   }) {
+    final c = AppColors.of(isDark);
     return Tooltip(
       message: tooltip,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: Radii.smBr,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
               color: isActive
                   ? (isDark
-                      ? Colors.white.withValues(alpha: 0.15)
-                      : Colors.white)
+                      ? Palette.white.withValues(alpha: 0.15)
+                      : Palette.white)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: Radii.smBr,
               boxShadow: isActive
                   ? [
                       BoxShadow(
@@ -465,8 +453,8 @@ class _AzkarViewState extends State<AzkarView> {
               icon,
               size: 16,
               color: isActive
-                  ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
-                  : (isDark ? Colors.white60 : const Color(0xFF64748B)),
+                  ? c.accent
+                  : (isDark ? Colors.white60 : c.textMuted),
             ),
           ),
         ),

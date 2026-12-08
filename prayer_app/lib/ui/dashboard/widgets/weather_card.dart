@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/prayer_schedule.dart' show faDigits;
 import '../../../core/weather_codes.dart';
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
 class WeatherCard extends StatelessWidget {
@@ -24,10 +25,11 @@ class WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       onTap: isLoadingWeather ? null : () => onRefresh(),
       child: Center(
         child: Row(
@@ -36,12 +38,12 @@ class WeatherCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.22 : 0.15),
+                color: Palette.sky600.withValues(alpha: isDark ? 0.22 : 0.15),
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 weather != null ? weatherSfIcon(weather!['code'] as int) : CupertinoIcons.cloud_sun_fill,
-                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                color: c.accent,
                 size: 22,
               ),
             ),
@@ -56,14 +58,14 @@ class WeatherCard extends StatelessWidget {
                     children: [
                       Icon(
                         CupertinoIcons.location_solid,
-                        color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                        color: c.accent,
                         size: 12,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         'هوای بوکان',
-                        style: TextStyle(
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                        style: AppText.label.copyWith(
+                          color: isDark ? c.textMuted : c.textSecondary,
                           fontSize: 11.0,
                           fontWeight: FontWeight.w700,
                           height: 1.1,
@@ -78,11 +80,8 @@ class WeatherCard extends StatelessWidget {
                         : (isLoadingWeather
                             ? 'در حال به‌روزرسانی...'
                             : (weatherError.isNotEmpty ? weatherError : 'در حال دریافت اطلاعات')),
-                    style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
+                    style: AppText.cardTitle.copyWith(
+                      color: c.textPrimary,
                       height: 1.2,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),

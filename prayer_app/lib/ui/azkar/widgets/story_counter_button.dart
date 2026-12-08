@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/dhikr_model.dart';
 import '../../../core/prayer_schedule.dart' show faDigits;
+import '../../design/design_system.dart';
 import '../../widgets/pressable_scale.dart';
 import 'smooth_count_text.dart';
 
@@ -29,24 +30,24 @@ class StoryCounterButton extends StatelessWidget {
       onTap: onTap,
       pressedScale: 0.965,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Motion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           gradient: isDone
               ? const LinearGradient(
-                  colors: [Color(0xFF10B981), Color(0xFF059669)],
+                  colors: [Palette.emerald500, Palette.emerald600],
                 )
               : LinearGradient(
                   colors: isDark
-                      ? [const Color(0xFF0284C7), const Color(0xFF0369A1)]
-                      : [const Color(0xFF0284C7), const Color(0xFF0EA5E9)],
+                      ? [Palette.sky600, const Color(0xFF0369A1)]
+                      : [Palette.sky600, const Color(0xFF0EA5E9)],
                 ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: Radii.lgBr,
           boxShadow: [
             BoxShadow(
               color: isDone
-                  ? const Color(0xFF10B981).withValues(alpha: 0.35)
-                  : const Color(0xFF0284C7).withValues(alpha: 0.35),
+                  ? Palette.emerald500.withValues(alpha: 0.35)
+                  : Palette.sky600.withValues(alpha: 0.35),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -57,7 +58,7 @@ class StoryCounterButton extends StatelessWidget {
           children: [
             Icon(
               isDone ? CupertinoIcons.check_mark_circled_solid : CupertinoIcons.hand_draw_fill,
-              color: Colors.white,
+              color: Palette.white,
               size: 19,
             ),
             const SizedBox(width: 8),
@@ -67,7 +68,7 @@ class StoryCounterButton extends StatelessWidget {
                     ? 'تکمیل شد (${faDigits('$currentCount')} / ${faDigits('${dhikr.count}')})'
                     : 'تسبیح و شمارش: ${faDigits('$currentCount')} از ${faDigits('${dhikr.count}')}',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Palette.white,
                   fontSize: 14.0,
                   fontWeight: FontWeight.w800,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -78,8 +79,8 @@ class StoryCounterButton extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(6),
+                color: Palette.black.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(Radii.xs),
               ),
               child: const Text(
                 'Space ␣',

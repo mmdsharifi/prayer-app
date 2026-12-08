@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/dhikr_model.dart';
 import '../../../core/prayer_schedule.dart' show faDigits;
+import '../../design/design_system.dart';
 
 /// One tappable segment of the story progress bar.
 class SegmentedBarItem extends StatefulWidget {
@@ -33,11 +34,12 @@ class SegmentedBarItemState extends State<SegmentedBarItem> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(widget.isDark);
     Color barColor;
     if (widget.isDone) {
-      barColor = _isHovered ? const Color(0xFF34D399) : const Color(0xFF10B981);
+      barColor = _isHovered ? Palette.emerald400 : Palette.emerald500;
     } else if (widget.isCurrent) {
-      barColor = widget.isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+      barColor = c.accent;
     } else if (widget.isPast) {
       barColor = _isHovered
           ? (widget.isDark ? Colors.white70 : Colors.black54)
@@ -64,8 +66,8 @@ class SegmentedBarItemState extends State<SegmentedBarItem> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                curve: Curves.easeOutCubic,
+                duration: Motion.press,
+                curve: Motion.standard,
                 margin: const EdgeInsets.symmetric(horizontal: 1.5),
                 height: height,
                 decoration: BoxDecoration(

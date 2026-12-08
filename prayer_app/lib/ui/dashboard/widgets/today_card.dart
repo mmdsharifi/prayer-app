@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/prayer_schedule.dart';
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 import 'live_clock_widget.dart';
 
@@ -18,6 +19,7 @@ class TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
     final jt = schedule.jalali;
     final hj = schedule.hijri;
     final ramadanCountdown = schedule.ramadanCountdown;
@@ -68,7 +70,7 @@ class TodayCard extends StatelessWidget {
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -85,20 +87,16 @@ class TodayCard extends StatelessWidget {
                   children: [
                     Text(
                       'سلام علیکم و رحمه الله',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+                      style: AppText.title.copyWith(
+                        color: c.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       cardSubtitle,
-                      style: TextStyle(
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      style: AppText.label.copyWith(
+                        color: c.textMuted,
                         fontSize: 12.0,
-                        fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -116,7 +114,7 @@ class TodayCard extends StatelessWidget {
           Container(
             margin: const EdgeInsets.symmetric(vertical: 10),
             height: 1,
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+            color: c.divider,
           ),
           // 4 Clean Column Items without individual inner capsule boxes
           LayoutBuilder(
@@ -144,7 +142,7 @@ class TodayCard extends StatelessWidget {
                     Container(
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       height: 1,
-                      color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+                      color: c.divider,
                     ),
                     Row(
                       children: [
@@ -167,14 +165,15 @@ class TodayCard extends StatelessWidget {
     required String line2,
     required bool isDark,
   }) {
+    final c = AppColors.of(isDark);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           line1,
-          style: TextStyle(
-            color: isDark ? Colors.white : const Color(0xFF0F172A),
+          style: AppText.label.copyWith(
+            color: c.textPrimary,
             fontSize: 12.0,
             fontWeight: FontWeight.w800,
           ),
@@ -184,10 +183,8 @@ class TodayCard extends StatelessWidget {
         const SizedBox(height: 2.5),
         Text(
           line2,
-          style: TextStyle(
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
+          style: AppText.label.copyWith(
+            color: c.textMuted,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
           textAlign: TextAlign.center,
@@ -203,6 +200,7 @@ class TodayCard extends StatelessWidget {
     required String ramadanText,
     required bool isDark,
   }) {
+    final c = AppColors.of(isDark);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -215,8 +213,8 @@ class TodayCard extends StatelessWidget {
             children: [
               Text(
                 hijriLine1,
-                style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                style: AppText.label.copyWith(
+                  color: c.textPrimary,
                   fontSize: 12.0,
                   fontWeight: FontWeight.w800,
                 ),
@@ -226,10 +224,8 @@ class TodayCard extends StatelessWidget {
               const SizedBox(height: 2.5),
               Text(
                 hijriLine2,
-                style: TextStyle(
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+                style: AppText.label.copyWith(
+                  color: c.textMuted,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
                 textAlign: TextAlign.center,
@@ -244,8 +240,8 @@ class TodayCard extends StatelessWidget {
           width: 0.8,
           height: 24,
           color: isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : Colors.black.withValues(alpha: 0.08),
+              ? Palette.white.withValues(alpha: 0.10)
+              : Palette.black.withValues(alpha: 0.08),
         ),
         // Ramadan countdown column
         Expanded(
@@ -255,8 +251,8 @@ class TodayCard extends StatelessWidget {
             children: [
               Text(
                 ramadanText,
-                style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                style: AppText.label.copyWith(
+                  color: c.textPrimary,
                   fontSize: 12.0,
                   fontWeight: FontWeight.w800,
                 ),
@@ -266,10 +262,8 @@ class TodayCard extends StatelessWidget {
               const SizedBox(height: 2.5),
               Text(
                 'تا رمضان',
-                style: TextStyle(
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+                style: AppText.label.copyWith(
+                  color: c.textMuted,
                 ),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,

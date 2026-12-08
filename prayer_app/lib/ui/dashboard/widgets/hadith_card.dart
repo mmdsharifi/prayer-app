@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/prayer_schedule.dart' show jalaliToday;
+import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
 class HadithCard extends StatelessWidget {
@@ -21,28 +21,29 @@ class HadithCard extends StatelessWidget {
     if (hadithsList is! List || hadithsList.isEmpty) {
       return const SizedBox.shrink();
     }
+    final c = AppColors.of(isDark);
     final jt = jalaliToday(now);
     final h = hadithsList[jt.day % hadithsList.length];
     return LiquidGlassCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: Radii.cardBr,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CardTitle(
           'حدیث روز',
           icon: CupertinoIcons.quote_bubble_fill,
-          iconColor: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+          iconColor: c.accent,
           isDark: isDark,
         ),
         Container(
           margin: const EdgeInsets.symmetric(vertical: 8),
           height: 1,
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+          color: c.divider,
         ),
         Text(
           'پیامبر (ص) می‌فرمایند:',
-          style: TextStyle(
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+          style: AppText.label.copyWith(
+            color: c.textMuted,
             fontSize: 12.0,
             fontWeight: FontWeight.w700,
           ),
@@ -53,8 +54,8 @@ class HadithCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
             child: Text(
               h['ar'] ?? '',
-              style: TextStyle(
-                color: isDark ? const Color(0xFFFFFBEB) : const Color(0xFF0F172A),
+              style: AppText.label.copyWith(
+                color: isDark ? Palette.amber50 : c.textPrimary,
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
                 height: 1.9,
@@ -66,14 +67,12 @@ class HadithCard extends StatelessWidget {
         Container(
           margin: const EdgeInsets.symmetric(vertical: 8),
           height: 1,
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+          color: c.divider,
         ),
         Text(
           h['fa'] ?? '',
-          style: TextStyle(
-            color: isDark ? Colors.white.withValues(alpha: 0.92) : const Color(0xFF334155),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
+          style: AppText.body.copyWith(
+            color: isDark ? c.textPrimary.withValues(alpha: 0.92) : Palette.slate700,
             height: 1.7,
           ),
         ),
@@ -81,10 +80,9 @@ class HadithCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             h['ku'] ?? '',
-            style: TextStyle(
-              color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+            style: AppText.body.copyWith(
+              color: c.highlight,
               fontSize: 12.0,
-              fontWeight: FontWeight.w600,
               height: 1.7,
             ),
           ),
@@ -92,8 +90,8 @@ class HadithCard extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'صحیح مسلم — اربعین النووی',
-          style: TextStyle(
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+          style: AppText.label.copyWith(
+            color: c.textMuted,
             fontSize: 11,
             fontWeight: FontWeight.w500,
           ),
