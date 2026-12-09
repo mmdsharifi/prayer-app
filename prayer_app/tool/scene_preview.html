@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Dev tool: open via file:// to review every scene phase without the UI on top. -->
+<html><head><meta charset="utf-8"><title>Scene preview</title>
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 12px system-ui; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 6px; }
+  .cell { position: relative; aspect-ratio: 12 / 7; overflow: hidden; border-radius: 6px; }
+  .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cell span { position: absolute; left: 8px; top: 6px; background: #0008; padding: 2px 6px; border-radius: 4px; }
+  .solo .grid { grid-template-columns: 1fr; }
+</style></head>
+<body>
+<div class="grid" id="g"></div>
+<script>
+  const phases = ['dawn','morning','noon','afternoon','sunset','evening','night','midnight'];
+  const only = new URLSearchParams(location.search).get('p');
+  if (only) document.body.classList.add('solo');
+  for (const p of (only ? [only] : phases)) {
+    const c = document.createElement('div'); c.className = 'cell';
+    c.innerHTML = `<img src="../assets/scenes/sky_${p}.svg"><img src="../assets/scenes/landscape_${p}.svg"><span>${p}</span>`;
+    document.getElementById('g').appendChild(c);
+  }
+</script>
+</body></html>

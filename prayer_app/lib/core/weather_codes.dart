@@ -23,3 +23,20 @@ String weatherDesc(int code) {
   if (code <= 86) return 'بارش برف';
   return 'رعد و برق';
 }
+
+/// What the sky is doing, from an Open-Meteo WMO `weather_code`.
+/// Drives the scene: clouds, fog, rain and snow.
+enum SkyCondition { clear, partlyCloudy, overcast, fog, drizzle, rain, snow, storm }
+
+SkyCondition skyConditionFor(int? code) {
+  if (code == null || code <= 1) return SkyCondition.clear;
+  if (code == 2) return SkyCondition.partlyCloudy;
+  if (code == 3) return SkyCondition.overcast;
+  if (code <= 48) return SkyCondition.fog;
+  if (code <= 57) return SkyCondition.drizzle;
+  if (code <= 67) return SkyCondition.rain;
+  if (code <= 77) return SkyCondition.snow;
+  if (code <= 82) return SkyCondition.rain;
+  if (code <= 86) return SkyCondition.snow;
+  return SkyCondition.storm;
+}

@@ -16,7 +16,7 @@ class LiquidGlassCard extends StatefulWidget {
   const LiquidGlassCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = Space.cardPadding,
     this.isDark = true,
     this.onTap,
     this.borderRadius,
@@ -160,14 +160,14 @@ class _DashboardRefreshButtonState extends State<DashboardRefreshButton>
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'به‌روزرسانی (Refresh • ⌘R)',
-      padding: const EdgeInsets.all(6),
-      constraints: const BoxConstraints(),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: Space.minTap, height: Space.minTap),
       icon: RotationTransition(
         turns: _controller,
         child: Icon(
           CupertinoIcons.arrow_2_circlepath,
-          color: AppColors.of(widget.isDark).textPrimary,
-          size: 15,
+          color: AppColors.of(widget.isDark).textSecondary,
+          size: 16,
         ),
       ),
       onPressed: widget.isRefreshing ? null : widget.onPressed,
@@ -232,8 +232,46 @@ class _StaggerItemState extends State<StaggerItem>
   }
 }
 
+/// Hairline divider used inside cards, with symmetric breathing room.
+class CardDivider extends StatelessWidget {
+  final double spacing;
+  final bool isDark;
+  const CardDivider({super.key, required this.isDark, this.spacing = Space.section});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: spacing),
+        child: SizedBox(height: 1, child: ColoredBox(color: AppColors.of(isDark).divider)),
+      );
+}
+
+/// Tinted square icon tile. [size] is the outer box; the glyph scales with it.
+class IconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final bool isDark;
+  final double size;
+  const IconBadge({super.key, required this.icon, required this.color, required this.isDark, this.size = 28});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = size >= 36 ? Radii.md : Radii.sm;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(icon, color: color, size: (size * 0.52).roundToDouble()),
+    );
+  }
+}
+
 class CardTitle extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final IconData icon;
   final Widget? trailing;
   final Color? iconColor;
@@ -244,6 +282,7 @@ class CardTitle extends StatelessWidget {
     this.title, {
     super.key,
     required this.icon,
+    this.subtitle,
     this.trailing,
     this.iconColor,
     this.textColor,
@@ -253,41 +292,37 @@ class CardTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(isDark);
-    return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: iconColor?.withValues(alpha: isDark ? 0.18 : 0.12) ?? c.accentSoft,
-                    borderRadius: const BorderRadius.all(Radius.circular(7)),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor ?? c.accent,
-                    size: 14.5,
-                  ),
+    final hasSub = subtitle != null && subtitle!.isNotEmpty;
+    return Row(
+      children: [
+        IconBadge(icon: icon, color: iconColor ?? c.accent, isDark: isDark, size: hasSub ? 34 : 28),
+        const SizedBox(width: Space.md - 2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: AppText.cardTitle.c(textColor ?? c.textPrimary),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (hasSub) ...[
+                const SizedBox(height: Space.xxs),
+                Text(
+                  subtitle!,
+                  style: AppText.caption.c(c.textMuted),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppText.cardTitle.c(textColor ?? c.textPrimary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ]),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 8),
-              trailing!,
+              ],
             ],
-          ],
+          ),
         ),
-      );
+        if (trailing != null) ...[
+          const SizedBox(width: Space.sm),
+          trailing!,
+        ],
+      ],
+    );
   }
 }

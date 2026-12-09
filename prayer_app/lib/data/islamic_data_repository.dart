@@ -19,16 +19,27 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
 
   @override
   Future<PrayerData> loadData() async {
-    final s = await rootBundle.loadString('assets/times.json');
-    final j = jsonDecode(s);
+    // Fetch every file at once: on the web each is a network round trip, and
+    // loading them one after another kept the splash up for ~2s longer.
+    Future<String?> load(String path) =>
+        rootBundle.loadString(path).then<String?>((v) => v, onError: (_) => null);
+    final files = await Future.wait([
+      rootBundle.loadString('assets/times.json'),
+      rootBundle.loadString('assets/azkar.json'),
+      load('assets/azkar_full.json'),
+      rootBundle.loadString('assets/schedule.json'),
+      rootBundle.loadString('assets/hadith.json'),
+      load('assets/quran_juz.json'),
+    ]);
+
+    final j = jsonDecode(files[0]!);
     final d = PrayerData(
       j['times'],
       Map<String, dynamic>.from(j['months']).cast<String, int>(),
     );
-    d.azkar = jsonDecode(await rootBundle.loadString('assets/azkar.json'));
+    d.azkar = jsonDecode(files[1]!);
     try {
-      final fullAzkarJson =
-          jsonDecode(await rootBundle.loadString('assets/azkar_full.json'));
+      final fullAzkarJson = jsonDecode(files[2]!);
       d.fullMorningAzkar = ((fullAzkarJson['morning'] as List?) ?? [])
           .map((e) => DhikrItem.fromJson(Map<String, dynamic>.from(e)))
           .toList();
@@ -39,12 +50,10 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
       d.fullMorningAzkar = [];
       d.fullEveningAzkar = [];
     }
-    d.schedule =
-        (jsonDecode(await rootBundle.loadString('assets/schedule.json')))['schedule_rules'];
-    d.hadiths = (jsonDecode(await rootBundle.loadString('assets/hadith.json')))['hadiths'];
+    d.schedule = jsonDecode(files[3]!)['schedule_rules'];
+    d.hadiths = jsonDecode(files[4]!)['hadiths'];
     try {
-      d.quranJuz =
-          (jsonDecode(await rootBundle.loadString('assets/quran_juz.json')))['juz_list'];
+      d.quranJuz = jsonDecode(files[5]!)['juz_list'];
     } catch (_) {
       d.quranJuz = [];
     }

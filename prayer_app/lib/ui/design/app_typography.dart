@@ -27,10 +27,31 @@ abstract final class AppText {
   /// Meta, units, timestamps.
   static const caption = TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600);
 
+  /// Section labels inside a card ("سنت‌های ...").
+  static const sectionLabel = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.1);
+
+  /// Primary line of a list row or data column.
+  static const itemTitle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.35);
+
+  /// Emphasised numbers (countdown, times). Always tabular.
+  static const metric = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
+    height: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Arabic scripture (Quran, hadith).
+  static const scripture = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.9);
+
   /// Tiny tags.
   static const micro = TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.2);
 }
 
 extension TextStyleColor on TextStyle {
   TextStyle c(Color color) => copyWith(color: color);
+
+  /// Fixed-width digits so changing numbers don't jitter.
+  TextStyle get tabular => copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

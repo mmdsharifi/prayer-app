@@ -48,159 +48,33 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
 
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: Space.cardPadding,
       borderRadius: Radii.cardBr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Header with details and controls
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < 360;
-              final headerInfo = Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Palette.sky600.withValues(alpha: isDark ? 0.22 : 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      CupertinoIcons.book_fill,
-                      color: c.accent,
-                      size: 15,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'آیاتی از قرآن',
-                          style: AppText.label.copyWith(
-                            color: c.textPrimary,
-                            fontSize: isNarrow ? 12.5 : 14.0,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          theme.isNotEmpty
-                              ? 'جزء ${faDigits('$juzNum')} • $theme'
-                              : 'جزء ${faDigits('$juzNum')}',
-                          style: AppText.label.copyWith(
-                            color: c.textMuted,
-                            fontSize: isNarrow ? 10.0 : 11.0,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-
-              final controls = totalVerses > 1
-                  ? Container(
-                      decoration: BoxDecoration(
-                        color: isDark ? Palette.black.withValues(alpha: 0.40) : Palette.white.withValues(alpha: 0.88),
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: isDark ? Palette.white.withValues(alpha: 0.16) : Palette.slate300,
-                          width: 0.8,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark ? Palette.black.withValues(alpha: 0.25) : Palette.slate900.withValues(alpha: 0.05),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'آیه قبلی',
-                            padding: const EdgeInsets.all(4),
-                            constraints: const BoxConstraints(),
-                            icon: Icon(
-                              CupertinoIcons.chevron_right,
-                              color: isDark ? Colors.white70 : Palette.slate700,
-                              size: 14,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isForward = false;
-                                _ayahIndex = (_ayahIndex - 1 + totalVerses) % totalVerses;
-                              });
-                            },
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              '${faDigits('${safeIdx + 1}')}/${faDigits('$totalVerses')}',
-                              style: AppText.label.copyWith(
-                                color: c.textPrimary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'آیه بعدی',
-                            padding: const EdgeInsets.all(4),
-                            constraints: const BoxConstraints(),
-                            icon: Icon(
-                              CupertinoIcons.chevron_left,
-                              color: isDark ? Colors.white70 : Palette.slate700,
-                              size: 14,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isForward = true;
-                                _ayahIndex = (_ayahIndex + 1) % totalVerses;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    )
-                  : const SizedBox.shrink();
-
-              if (isNarrow) {
-                return Column(
-                  children: [
-                    headerInfo,
-                    if (totalVerses > 1) ...[
-                      const SizedBox(height: 6),
-                      Align(alignment: Alignment.centerLeft, child: controls),
-                    ],
-                  ],
-                );
-              } else {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(child: headerInfo),
-                    if (totalVerses > 1) ...[
-                      const SizedBox(width: 8),
-                      controls,
-                    ],
-                  ],
-                );
-              }
-            },
+          CardTitle(
+            'آیاتی از قرآن',
+            subtitle: theme.isNotEmpty ? 'جزء ${faDigits('$juzNum')} • $theme' : 'جزء ${faDigits('$juzNum')}',
+            icon: CupertinoIcons.book_fill,
+            iconColor: c.accent,
+            isDark: isDark,
+            trailing: totalVerses > 1
+                ? _AyahStepper(
+                    label: '${faDigits('${safeIdx + 1}')}/${faDigits('$totalVerses')}',
+                    isDark: isDark,
+                    onPrev: () => setState(() {
+                      _isForward = false;
+                      _ayahIndex = (_ayahIndex - 1 + totalVerses) % totalVerses;
+                    }),
+                    onNext: () => setState(() {
+                      _isForward = true;
+                      _ayahIndex = (_ayahIndex + 1) % totalVerses;
+                    }),
+                  )
+                : null,
           ),
-
-          // Divider line
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 10),
-            height: 1,
-            color: c.divider,
-          ),
+          CardDivider(isDark: isDark),
 
           // 2. Animated Ayah Area (No box-in-a-box)
           AnimatedSwitcher(
@@ -223,28 +97,17 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Arabic text
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                      child: Text(
-                        currentAyah?['ar'] ?? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                        style: AppText.label.copyWith(
-                          color: isDark ? Palette.amber50 : c.textPrimary,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.95,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      currentAyah?['ar'] ?? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                      style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
+                      textAlign: TextAlign.center,
                     ),
                   ),
 
                   // Divider line
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 10),
-                    height: 1,
-                    color: c.divider,
-                  ),
+                  CardDivider(isDark: isDark),
 
                   // Surah badge & Ayah title
                   Row(
@@ -252,11 +115,7 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
                     children: [
                       Text(
                         currentAyah?['surah'] ?? '',
-                        style: AppText.label.copyWith(
-                          color: c.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppText.itemTitle.c(c.accent),
                       ),
                       if (totalVerses > 1)
                         Text(
@@ -267,7 +126,7 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: Space.sm),
 
                   // Persian Translation
                   Text(
@@ -280,27 +139,17 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
 
                   // Tafsir Section with light line
                   if ((currentAyah?['tafsir'] ?? '').isNotEmpty) ...[
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 10),
-                      height: 1,
-                      color: c.divider,
-                    ),
-                    Row(children: [
+                    CardDivider(isDark: isDark),
+                    Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                       Icon(
                         CupertinoIcons.sparkles,
                         color: c.accent,
                         size: 13,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'نکته و تفسیر آیه:',
-                        style: AppText.label.copyWith(
-                          color: c.accent,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      const SizedBox(width: Space.xs + 2),
+                      Text('نکته و تفسیر آیه', style: AppText.sectionLabel.c(c.accent)),
                     ]),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: Space.xs + 2),
                     Text(
                       currentAyah!['tafsir'],
                       style: AppText.label.copyWith(
@@ -314,6 +163,43 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact prev / counter / next control with 32px hit targets.
+class _AyahStepper extends StatelessWidget {
+  final String label;
+  final bool isDark;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+
+  const _AyahStepper({required this.label, required this.isDark, required this.onPrev, required this.onNext});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    Widget btn(IconData icon, String tip, VoidCallback onTap) => IconButton(
+          tooltip: tip,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: Space.minTap, height: Space.minTap),
+          icon: Icon(icon, color: c.textSecondary, size: 14),
+          onPressed: onTap,
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: c.subtleFill,
+        borderRadius: Radii.mdBr,
+        border: Border.all(color: c.divider, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          btn(CupertinoIcons.chevron_right, 'آیه قبلی', onPrev),
+          Text(label, style: AppText.caption.copyWith(color: c.textPrimary, fontWeight: FontWeight.w800).tabular),
+          btn(CupertinoIcons.chevron_left, 'آیه بعدی', onNext),
         ],
       ),
     );

@@ -17,6 +17,10 @@ class AmbientLoop extends StatefulWidget {
   final Duration startDelay;
   final Widget Function(BuildContext context, double t) builder;
 
+  /// When true, [builder] receives seconds since start (never wraps) instead
+  /// of a 0..1 phase; [period] and [reverse] are ignored.
+  final bool elapsed;
+
   const AmbientLoop({
     super.key,
     required this.period,
@@ -24,7 +28,17 @@ class AmbientLoop extends StatefulWidget {
     this.reverse = false,
     this.fps = 20,
     this.startDelay = const Duration(milliseconds: 2500),
-  });
+  }) : elapsed = false;
+
+  /// Drives [builder] with elapsed seconds, for motion that must not jump.
+  const AmbientLoop.seconds({
+    super.key,
+    required this.builder,
+    this.fps = 20,
+    this.startDelay = const Duration(milliseconds: 2500),
+  }) : elapsed = true,
+       period = Duration.zero,
+       reverse = false;
 
   @override
   State<AmbientLoop> createState() => _AmbientLoopState();
@@ -53,6 +67,10 @@ class _AmbientLoopState extends State<AmbientLoop> {
     _clock.start();
     _tick = Timer.periodic(Duration(milliseconds: 1000 ~/ widget.fps), (_) {
       if (!mounted) return;
+      if (widget.elapsed) {
+        setState(() => _t = _clock.elapsedMilliseconds / 1000);
+        return;
+      }
       final periodMs = widget.period.inMilliseconds;
       var t = (_clock.elapsedMilliseconds % periodMs) / periodMs;
       if (widget.reverse) {

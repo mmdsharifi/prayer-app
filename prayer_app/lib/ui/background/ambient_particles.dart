@@ -1,337 +1,268 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/scene_phase.dart';
-import 'ambient_loop.dart';
+import '../../core/weather_codes.dart';
+import 'season.dart';
 
-class AmbientParticles extends StatefulWidget {
-  final ScenePhase phase;
-  const AmbientParticles({super.key, this.phase = ScenePhase.noon});
+/// Which depth slice of the ambient effects to paint, so each sits in the
+/// right place between the landscape layers.
+enum AmbientLayer {
+  /// Clouds, behind the mountains.
+  sky,
 
-  @override
-  State<AmbientParticles> createState() => AmbientParticlesState();
+  /// Fog banks, lake ripples / rain rings and glints: over the lake, behind
+  /// the near trees.
+  water,
+
+  /// Fireflies and pollen, in front of everything.
+  front,
 }
 
-class AmbientParticlesState extends State<AmbientParticles> {
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AmbientLoop(
-        period: const Duration(seconds: 16),
-        builder: (context, t) => CustomPaint(
-          painter: _ParticlesPainter(t: t, phase: widget.phase),
-        ),
-      ),
-    );
+/// Slow ambient life over the landscape: drifting clouds (density from the
+/// weather), fog banks, lake ripples or rain rings, sun glints and
+/// fireflies / pollen.
+///
+/// Cheap by design: no blur mask filters; soft shapes use radial gradient
+/// shaders built once at unit size and placed with canvas transforms.
+/// Soft white disc of radius 1 at the origin; scale/translate to place it.
+final Paint _puff = Paint()
+  ..shader = const RadialGradient(
+    colors: [Color(0xFFFFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)],
+    stops: [0.0, 0.45, 1.0],
+  ).createShader(Rect.fromCircle(center: Offset.zero, radius: 1));
+
+/// Vertical soft band, unit square (0..1), opaque in the middle.
+final Paint _band = Paint()
+  ..shader = const LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+  ).createShader(const Rect.fromLTWH(0, 0, 1, 1));
+
+class AmbientPainter extends CustomPainter {
+  final double seconds;
+  final AmbientLayer layer;
+  final ScenePhase phase;
+  final Season season;
+  final SkyCondition condition;
+
+  AmbientPainter({
+    required this.seconds,
+    required this.layer,
+    required this.phase,
+    required this.season,
+    required this.condition,
+  });
+
+  static const _twoPi = math.pi * 2;
+
+  bool get _night => phase == ScenePhase.night || phase == ScenePhase.midnight || phase == ScenePhase.evening;
+  bool get _wet =>
+      condition == SkyCondition.rain || condition == SkyCondition.drizzle || condition == SkyCondition.storm;
+  bool get _grey => _wet || condition == SkyCondition.overcast || condition == SkyCondition.snow;
+
+  Color get _cloudTint => switch (phase) {
+    ScenePhase.dawn => const Color(0xFFF9D5E5),
+    ScenePhase.sunset => const Color(0xFFFFD0A8),
+    ScenePhase.afternoon => const Color(0xFFFFF4E0),
+    ScenePhase.evening => const Color(0xFF8B87B8),
+    ScenePhase.night || ScenePhase.midnight => const Color(0xFF475569),
+    _ => Colors.white,
+  };
+
+  // Cloud cover: (count, opacity, scale).
+  (int, double, double) get _cover => switch (condition) {
+    SkyCondition.clear => (3, 0.16, 0.8),
+    SkyCondition.partlyCloudy => (7, 0.34, 1.0),
+    SkyCondition.fog => (4, 0.2, 1.1),
+    SkyCondition.snow => (9, 0.42, 1.25),
+    SkyCondition.drizzle || SkyCondition.overcast => (10, 0.45, 1.3),
+    SkyCondition.rain || SkyCondition.storm => (11, 0.55, 1.4),
+  };
+
+  /// Maps landscape SVG coordinates (1200×700, BoxFit.cover) to the canvas.
+  static Offset _vb(Size size, double x, double y) {
+    final s = math.max(size.width / 1200, size.height / 700);
+    return Offset((size.width - 1200 * s) / 2 + x * s, (size.height - 700 * s) / 2 + y * s);
   }
-}
 
-class _ParticlesPainter extends CustomPainter {
-  final double t;
-  final ScenePhase phase;
+  static double _vbScale(Size size) => math.max(size.width / 1200, size.height / 700);
 
-  _ParticlesPainter({required this.t, required this.phase});
+  /// Deterministic 0..1 noise.
+  static double _h(int i, [int salt = 0]) {
+    final v = math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+    return v - v.floorToDouble();
+  }
 
-  // Cloud seeds: (baseX, baseY, width, height, speedFactor, yBobFreq)
-  static const _clouds = [
-    (0.08, 0.06, 220.0, 48.0, 1.0, 1),
-    (0.38, 0.09, 280.0, 56.0, 0.8, 2),
-    (0.72, 0.05, 200.0, 44.0, 1.2, 1),
-    (0.22, 0.14, 180.0, 40.0, 0.9, 2),
-    (0.58, 0.12, 240.0, 50.0, 1.1, 1),
-    (0.88, 0.08, 210.0, 46.0, 0.7, 2),
-  ];
-
-  // Water ripple lines: (xRatio, yRatio, widthRatio, freq, phaseOffset)
-  // Confined to the open lake region behind trees and foreground hills
-  static const _ripples = [
-    (0.26, 0.740, 0.22, 1, 0.0),
-    (0.44, 0.750, 0.28, 2, 1.5),
-    (0.60, 0.745, 0.22, 1, 3.1),
-    (0.32, 0.760, 0.25, 2, 0.8),
-    (0.52, 0.755, 0.28, 1, 4.2),
-    (0.22, 0.770, 0.20, 1, 5.0),
-    (0.42, 0.765, 0.26, 2, 3.7),
-    (0.58, 0.770, 0.24, 1, 1.2),
-  ];
-
-  // Specular sparkles on water: (xRatio, yRatio, scale, freq, phaseOffset)
-  // Kept within open lake surface (x: 0.18 to 0.70, y: 0.73 to 0.78)
-  static const _sparkles = [
-    (0.62, 0.740, 1.2, 2, 0.0),
-    (0.56, 0.750, 1.1, 3, 1.8),
-    (0.66, 0.745, 1.3, 2, 3.2),
-    (0.48, 0.755, 1.2, 3, 4.6),
-    (0.54, 0.765, 1.4, 2, 0.9),
-    (0.38, 0.745, 1.0, 4, 2.5),
-    (0.44, 0.760, 1.3, 3, 5.3),
-    (0.30, 0.755, 1.1, 2, 3.9),
-    (0.50, 0.770, 1.2, 3, 1.2),
-    (0.24, 0.760, 1.0, 4, 4.1),
-    (0.35, 0.768, 1.2, 2, 0.6),
-    (0.64, 0.760, 1.1, 3, 2.2),
-  ];
-
-  // Floating ambient motes / fireflies: (xBase, yBase, radius, xFreq, yFreq, phase)
-  static const _ambientMotes = [
-    (0.12, 0.40, 2.5, 1, 2, 0.4),
-    (0.28, 0.35, 3.0, 2, 1, 1.8),
-    (0.45, 0.48, 2.2, 1, 3, 3.2),
-    (0.62, 0.38, 3.5, 2, 2, 4.6),
-    (0.78, 0.44, 2.8, 1, 1, 0.9),
-    (0.90, 0.32, 2.0, 3, 2, 2.5),
-    (0.20, 0.60, 2.4, 2, 1, 5.1),
-    (0.35, 0.68, 3.2, 1, 2, 3.6),
-    (0.50, 0.62, 2.6, 3, 1, 1.2),
-    (0.68, 0.65, 3.0, 1, 3, 4.8),
-    (0.85, 0.58, 2.2, 2, 2, 0.3),
-  ];
-
-  ({Color main, Color accent, Color glow, Color mote, double brightness}) _phaseColors() {
-    switch (phase) {
-      case ScenePhase.morning:
-        return (
-          main: const Color(0xFFFFFFFF),
-          accent: const Color(0xFFFFE082),
-          glow: const Color(0xFFFFD54F),
-          mote: const Color(0xFFFFF9C4),
-          brightness: 0.95,
-        );
-      case ScenePhase.noon:
-        return (
-          main: const Color(0xFFFFFFFF),
-          accent: const Color(0xFFFFF59D),
-          glow: const Color(0xFFFFEE58),
-          mote: const Color(0xFFFFFDE7),
-          brightness: 1.0,
-        );
-      case ScenePhase.afternoon:
-        return (
-          main: const Color(0xFFFFF8E1),
-          accent: const Color(0xFFFFD54F),
-          glow: const Color(0xFFFFB74D),
-          mote: const Color(0xFFFFE082),
-          brightness: 0.9,
-        );
-      case ScenePhase.sunset:
-        return (
-          main: const Color(0xFFFFE0B2),
-          accent: const Color(0xFFFFAB40),
-          glow: const Color(0xFFFF7043),
-          mote: const Color(0xFFFFCC80),
-          brightness: 0.85,
-        );
-      case ScenePhase.dawn:
-        return (
-          main: const Color(0xFFFFF3E0),
-          accent: const Color(0xFFFFCC80),
-          glow: const Color(0xFFCE93D8),
-          mote: const Color(0xFFF8BBD0),
-          brightness: 0.8,
-        );
-      case ScenePhase.evening:
-        return (
-          main: const Color(0xFFE0F7FA),
-          accent: const Color(0xFFFFE082),
-          glow: const Color(0xFF80DEEA),
-          mote: const Color(0xFFB2EBF2),
-          brightness: 0.75,
-        );
-      case ScenePhase.night:
-      case ScenePhase.midnight:
-        return (
-          main: const Color(0xFFFFFFFF),
-          accent: const Color(0xFFE1F5FE),
-          glow: const Color(0xFF81D4FA),
-          mote: const Color(0xFFE0F7FA),
-          brightness: 0.7,
-        );
-    }
+  void _drawPuff(Canvas canvas, Offset c, double rx, double ry, Color color) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(rx, ry);
+    _puff.color = color; // alpha modulates the shader
+    canvas.drawCircle(Offset.zero, 1, _puff);
+    canvas.restore();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final conf = _phaseColors();
-    final twoPi = math.pi * 2.0;
-
-    // ─────────────────────── 1. Ultra-Soft Drifting Clouds ───────────────────────
-    for (int i = 0; i < _clouds.length; i++) {
-      final c = _clouds[i];
-      final baseX = size.width * c.$1;
-      final baseY = size.height * c.$2;
-      final w = c.$3;
-      final h = c.$4;
-      final speedFactor = c.$5;
-      final yBobFreq = c.$6;
-
-      // Seamless horizontal wrapping
-      final totalWidth = size.width + w + 100;
-      final currentX = ((baseX + t * totalWidth * 0.4 * speedFactor) % totalWidth) - (w / 2);
-      final currentY = baseY + math.sin(t * twoPi * yBobFreq + i) * 6.0;
-
-      final cloudOpacity = (0.09 + 0.03 * (i % 3)) * conf.brightness;
-      final cloudPaint = Paint()
-        ..color = Colors.white.withValues(alpha: cloudOpacity)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-
-      final rrect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(currentX, currentY), width: w, height: h),
-        Radius.circular(h / 2),
-      );
-      canvas.drawRRect(rrect, cloudPaint);
-
-      // Secondary soft puff bubble for organic look
-      final puffRadius = h * 0.7;
-      canvas.drawCircle(
-        Offset(currentX - w * 0.15, currentY - h * 0.2),
-        puffRadius,
-        cloudPaint,
-      );
-      canvas.drawCircle(
-        Offset(currentX + w * 0.18, currentY - h * 0.15),
-        puffRadius * 0.85,
-        cloudPaint,
-      );
+    if (size.isEmpty) return;
+    switch (layer) {
+      case AmbientLayer.sky:
+        _clouds(canvas, size);
+      case AmbientLayer.water:
+        if (condition == SkyCondition.fog) _fog(canvas, size);
+        if (season == Season.winter) return; // frozen lake
+        if (_wet) {
+          _rainRings(canvas, size);
+        } else {
+          _ripples(canvas, size);
+          if (!_grey && !_night) _glints(canvas, size);
+        }
+      case AmbientLayer.front:
+        if (!_grey && condition != SkyCondition.fog) _motes(canvas, size);
     }
+  }
 
-    // ─────────────────────── 2. Breathing Celestial Sun/Moon Aura ───────────────────────
-    final sunColX = size.width * 0.78;
-    final lakeCenterY = size.height * 0.79;
-    // Buttery smooth cosine pulse
-    final glowPulse = 0.82 + 0.18 * (0.5 + 0.5 * math.cos(t * twoPi * 1.0));
-
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          conf.glow.withValues(alpha: 0.25 * conf.brightness * glowPulse),
-          conf.glow.withValues(alpha: 0.08 * conf.brightness * glowPulse),
-          conf.glow.withValues(alpha: 0.0),
-        ],
-        stops: const [0.0, 0.45, 1.0],
-      ).createShader(Rect.fromCenter(
-        center: Offset(sunColX, lakeCenterY),
-        width: size.width * 0.50,
-        height: size.height * 0.22,
-      ));
-
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(sunColX, lakeCenterY),
-        width: size.width * 0.50,
-        height: size.height * 0.22,
-      ),
-      glowPaint,
-    );
-
-    // ─────────────────────── 3. Silky Smooth Cubic Water Waves ───────────────────────
-    final ripplePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    for (int i = 0; i < _ripples.length; i++) {
-      final r = _ripples[i];
-      final rxRatio = r.$1;
-      final ryRatio = r.$2;
-      final rwRatio = r.$3;
-      final freq = r.$4;
-      final pOffset = r.$5;
-
-      // Perfectly smooth harmonic oscillation
-      final phaseVal = t * twoPi * freq + pOffset;
-      final smoothWave = 0.5 + 0.5 * math.sin(phaseVal); // 0.0 .. 1.0
-      final waveDrift = math.sin(phaseVal) * (size.width * 0.025);
-
-      final cx = size.width * rxRatio + waveDrift;
-      final cy = size.height * ryRatio + math.cos(phaseVal) * 2.2;
-      final w = size.width * rwRatio * (0.88 + 0.12 * smoothWave);
-
-      final alpha = (0.18 + 0.55 * smoothWave) * conf.brightness;
-      ripplePaint
-        ..strokeWidth = (1.2 + 1.2 * smoothWave).clamp(1.0, 2.8)
-        ..color = (i % 2 == 0 ? conf.main : conf.accent).withValues(alpha: alpha);
-
-      final leftX = cx - w / 2;
-      final rightX = cx + w / 2;
-      final waveHeight = 3.8 * math.sin(phaseVal);
-
-      // Silky cubic bezier curve instead of quadratic
-      final path = Path()
-        ..moveTo(leftX, cy)
-        ..cubicTo(
-          leftX + w * 0.30, cy - waveHeight,
-          leftX + w * 0.70, cy - waveHeight,
-          rightX, cy,
-        );
-      canvas.drawPath(path, ripplePaint);
-    }
-
-    // ─────────────────────── 4. Specular Diamond Sparkles & Flares ───────────────────────
-    for (int i = 0; i < _sparkles.length; i++) {
-      final s = _sparkles[i];
-      final sx = size.width * s.$1;
-      final sy = size.height * s.$2;
-      final scale = s.$3;
-      final freq = s.$4;
-      final pOffset = s.$5;
-
-      final rawSine = math.sin(t * twoPi * freq + pOffset);
-      if (rawSine <= 0) continue;
-
-      // Sharp smooth bell curve: sin(x)^4
-      final sparkVal = math.pow(rawSine, 4.0).toDouble();
-      if (sparkVal < 0.04) continue;
-
-      final sparkAlpha = (sparkVal * conf.brightness).clamp(0.0, 1.0);
-      final sparkColor = (i % 3 == 0 ? conf.accent : conf.main).withValues(alpha: sparkAlpha);
-      final r = (2.2 * scale * sparkVal).clamp(0.5, 5.5);
-
-      // Inner Core
-      canvas.drawCircle(Offset(sx, sy), r * 0.75, Paint()..color = sparkColor);
-
-      // Soft Glow Aura
-      canvas.drawCircle(
-        Offset(sx, sy),
-        r * 2.5,
-        Paint()..color = conf.glow.withValues(alpha: 0.32 * sparkAlpha),
-      );
-
-      // 4-Point Star Flare
-      if (sparkVal > 0.30) {
-        final flarePaint = Paint()
-          ..color = conf.main.withValues(alpha: (sparkAlpha * 0.90).clamp(0.0, 1.0))
-          ..strokeWidth = 1.2 * scale
-          ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke;
-
-        final flareLen = r * 3.4;
-        canvas.drawLine(Offset(sx - flareLen, sy), Offset(sx + flareLen, sy), flarePaint);
-        canvas.drawLine(Offset(sx, sy - flareLen * 0.55), Offset(sx, sy + flareLen * 0.55), flarePaint);
+  void _clouds(Canvas canvas, Size size) {
+    final (count, opacity, scale) = _cover;
+    var tint = _cloudTint;
+    if (_grey) tint = Color.lerp(tint, const Color(0xFF64748B), _night ? 0.3 : 0.45)!;
+    final unit = math.min(size.width, 700.0) * 0.32 * scale;
+    for (var i = 0; i < count; i++) {
+      final w = unit * (0.7 + 0.6 * _h(i, 1));
+      final speed = 4 + 6 * _h(i, 2); // px per second
+      final span = size.width + w * 2;
+      final x = ((_h(i, 3) * span + seconds * speed) % span) - w;
+      // Higher clouds are smaller and fainter; heavy cover sits lower and wider.
+      final y = size.height * (0.03 + (_grey ? 0.3 : 0.24) * _h(i, 4)) + math.sin(seconds * 0.05 + i) * 3;
+      final a = opacity * (0.6 + 0.4 * _h(i, 5));
+      final lobes = 3 + (_h(i, 6) * 3).floor();
+      for (var j = 0; j < lobes; j++) {
+        final f = lobes == 1 ? 0.5 : j / (lobes - 1);
+        final lx = x + (f - 0.5) * w;
+        final bulge = math.sin(f * math.pi); // taller in the middle
+        final r = w * (0.22 + 0.18 * bulge) * (0.85 + 0.3 * _h(i * 7 + j, 7));
+        _drawPuff(canvas, Offset(lx, y - r * 0.25 * bulge), r, r * 0.62, tint.withValues(alpha: a));
       }
+      // Flat, slightly darker base.
+      _drawPuff(
+        canvas,
+        Offset(x, y + w * 0.06),
+        w * 0.62,
+        w * 0.1,
+        Color.lerp(tint, const Color(0xFF334155), 0.2)!.withValues(alpha: a * 0.7),
+      );
     }
+  }
 
-    // ─────────────────────── 5. Swift-Style Floating Ambient Light Motes ───────────────────────
-    for (int i = 0; i < _ambientMotes.length; i++) {
-      final m = _ambientMotes[i];
-      final xBase = m.$1 * size.width;
-      final yBase = m.$2 * size.height;
-      final r = m.$3;
-      final xFreq = m.$4;
-      final yFreq = m.$5;
-      final phaseOff = m.$6;
+  void _fog(Canvas canvas, Size size) {
+    final color = _night ? const Color(0xFF94A3B8) : const Color(0xFFE2E8F0);
+    for (var i = 0; i < 4; i++) {
+      final top = _vb(size, 0, 380 + i * 55.0).dy;
+      final h = 60 * _vbScale(size) * (1 + 0.3 * _h(i, 9));
+      final drift = math.sin(seconds * 0.04 + i * 1.7) * size.width * 0.04;
+      canvas.save();
+      canvas.translate(-size.width * 0.1 + drift, top);
+      canvas.scale(size.width * 1.2, h);
+      _band.color = color.withValues(alpha: 0.35 + 0.1 * math.sin(seconds * 0.07 + i));
+      canvas.drawRect(const Rect.fromLTWH(0, 0, 1, 1), _band);
+      canvas.restore();
+    }
+  }
 
-      final mx = xBase + math.sin(t * twoPi * xFreq + phaseOff) * 35.0;
-      final my = yBase + math.cos(t * twoPi * yFreq + phaseOff * 1.5) * 22.0;
-      final motePulse = 0.4 + 0.6 * (0.5 + 0.5 * math.sin(t * twoPi * (xFreq + yFreq) + phaseOff));
-      final moteAlpha = (0.25 + 0.50 * motePulse) * conf.brightness;
+  void _ripples(Canvas canvas, Size size) {
+    final s = _vbScale(size);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(1.0, 1.1 * s);
+    final base = _night ? const Color(0xFFCBD5E1) : Colors.white;
+    for (var i = 0; i < 14; i++) {
+      final ph = seconds * (0.35 + 0.25 * _h(i, 11)) + _h(i, 12) * _twoPi;
+      final c = _vb(size, 260 + 680 * _h(i, 13), 512 + 46 * _h(i, 14));
+      final w = (30 + 70 * _h(i, 15)) * s * (0.85 + 0.15 * math.sin(ph));
+      final dx = math.sin(ph * 0.5) * 6 * s;
+      final wave = 1.6 * s * math.sin(ph);
+      paint.color = base.withValues(alpha: (_night ? 0.12 : 0.2) * (0.5 + 0.5 * math.sin(ph)));
+      final l = c.dx + dx - w / 2;
+      canvas.drawPath(
+        Path()
+          ..moveTo(l, c.dy)
+          ..cubicTo(l + w * 0.3, c.dy - wave, l + w * 0.7, c.dy - wave, l + w, c.dy),
+        paint,
+      );
+    }
+  }
 
-      final motePaint = Paint()
-        ..color = conf.mote.withValues(alpha: moteAlpha)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+  void _rainRings(Canvas canvas, Size size) {
+    final s = _vbScale(size);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, 0.9 * s);
+    final heavy = condition != SkyCondition.drizzle;
+    final n = heavy ? 26 : 12;
+    for (var i = 0; i < n; i++) {
+      const life = 1.2;
+      final cycle = seconds / life + _h(i, 21);
+      final k = cycle.floor();
+      final p = cycle - k;
+      final c = _vb(size, 60 + 1080 * _h(i * 31 + k, 22), 508 + 52 * _h(i * 17 + k, 23));
+      final r = (2 + 12 * p) * s;
+      paint.color = Colors.white.withValues(alpha: 0.35 * (1 - p));
+      canvas.drawOval(Rect.fromCenter(center: c, width: r * 2, height: r * 0.5), paint);
+    }
+  }
 
-      canvas.drawCircle(Offset(mx, my), r * (0.8 + 0.3 * motePulse), motePaint);
+  void _glints(Canvas canvas, Size size) {
+    final s = _vbScale(size);
+    final warm = phase == ScenePhase.sunset || phase == ScenePhase.dawn || phase == ScenePhase.afternoon;
+    final color = warm ? const Color(0xFFFFE0B2) : Colors.white;
+    final paint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(1.0, 1.2 * s);
+    for (var i = 0; i < 12; i++) {
+      final raw = math.sin(seconds * (1.2 + _h(i, 31)) + _h(i, 32) * _twoPi);
+      if (raw <= 0.55) continue;
+      final v = (raw - 0.55) / 0.45;
+      final c = _vb(size, 300 + 600 * _h(i, 33), 510 + 44 * _h(i, 34));
+      final len = (3 + 7 * v) * s;
+      paint.color = color.withValues(alpha: 0.85 * v);
+      canvas.drawLine(c.translate(-len, 0), c.translate(len, 0), paint);
+      _drawPuff(canvas, c, len * 0.8, len * 0.5, color.withValues(alpha: 0.35 * v));
+    }
+  }
+
+  void _motes(Canvas canvas, Size size) {
+    // Fireflies on warm evenings, pollen on spring/summer days.
+    if (season == Season.winter) return;
+    final fireflies = _night && season != Season.autumn;
+    final pollen = !_night && (season == Season.spring || season == Season.summer);
+    if (!fireflies && !pollen) return;
+    final s = _vbScale(size);
+    final color = fireflies ? const Color(0xFFE6F59A) : const Color(0xFFFFF8E1);
+    final n = fireflies ? 14 : 8;
+    for (var i = 0; i < n; i++) {
+      final ph = _h(i, 41) * _twoPi;
+      final base = _vb(size, 200 + 800 * _h(i, 42), fireflies ? 560 + 110 * _h(i, 43) : 300 + 300 * _h(i, 43));
+      final p = Offset(
+        base.dx + math.sin(seconds * 0.23 + ph) * 28 * s,
+        base.dy + math.cos(seconds * 0.31 + ph * 1.3) * 14 * s,
+      );
+      final pulse = fireflies
+          ? math.max(0.0, math.sin(seconds * (0.6 + 0.5 * _h(i, 44)) + ph))
+          : 0.5 + 0.5 * math.sin(seconds * 0.4 + ph);
+      if (pulse < 0.05) continue;
+      final r = (fireflies ? 2.2 : 1.4) * s;
+      _drawPuff(canvas, p, r * 4, r * 4, color.withValues(alpha: (fireflies ? 0.35 : 0.18) * pulse));
+      canvas.drawCircle(p, r * 0.6, Paint()..color = color.withValues(alpha: (fireflies ? 0.95 : 0.5) * pulse));
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ParticlesPainter oldDelegate) =>
-      oldDelegate.t != t || oldDelegate.phase != phase;
+  bool shouldRepaint(covariant AmbientPainter old) =>
+      old.seconds != seconds ||
+      old.layer != layer ||
+      old.phase != phase ||
+      old.season != season ||
+      old.condition != condition;
 }

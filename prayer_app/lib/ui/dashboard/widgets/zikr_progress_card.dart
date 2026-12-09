@@ -24,7 +24,7 @@ class ZikrProgressCard extends StatelessWidget {
     final c = AppColors.of(isDark);
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: Space.cardPaddingCompact,
       borderRadius: Radii.cardBr,
       onTap: onTap,
       child: Center(
@@ -36,11 +36,11 @@ class ZikrProgressCard extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 SizedBox(
-                  width: 42,
-                  height: 42,
+                  width: 40,
+                  height: 40,
                   child: CircularProgressIndicator(
                     value: azkarInfo.percentage,
-                    strokeWidth: 4.0,
+                    strokeWidth: 3.5,
                     strokeCap: StrokeCap.round,
                     backgroundColor: isDark
                         ? Palette.white.withValues(alpha: 0.10)
@@ -67,7 +67,7 @@ class ZikrProgressCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: Space.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +97,7 @@ class ZikrProgressCard extends StatelessWidget {
                                 style: AppText.label.copyWith(
                                   color: c.highlight,
                                   fontWeight: FontWeight.w700,
-                                  height: 1.1,
+                                  height: 1.4,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -114,7 +114,7 @@ class ZikrProgressCard extends StatelessWidget {
                             style: AppText.caption.copyWith(
                               color: c.accent,
                               fontWeight: FontWeight.w700,
-                              height: 1.1,
+                              height: 1.4,
                             ),
                           ),
                           const SizedBox(width: 2),
@@ -127,7 +127,7 @@ class ZikrProgressCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: Space.xs + 2),
                   Text.rich(
                     TextSpan(
                       children: [
@@ -135,7 +135,7 @@ class ZikrProgressCard extends StatelessWidget {
                           text: azkarInfo.statusTitle,
                           style: AppText.cardTitle.copyWith(
                             color: c.textPrimary,
-                            height: 1.2,
+                            height: 1.45,
                           ),
                         ),
                         if (azkarInfo.countSummary != null) ...[
@@ -144,7 +144,7 @@ class ZikrProgressCard extends StatelessWidget {
                             text: azkarInfo.countSummary,
                             style: AppText.label.copyWith(
                               color: c.textMuted,
-                              height: 1.2,
+                              height: 1.45,
                             ),
                           ),
                         ],

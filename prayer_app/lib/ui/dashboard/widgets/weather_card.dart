@@ -28,26 +28,20 @@ class WeatherCard extends StatelessWidget {
     final c = AppColors.of(isDark);
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: Space.cardPaddingCompact,
       borderRadius: Radii.cardBr,
       onTap: isLoadingWeather ? null : () => onRefresh(),
       child: Center(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: Palette.sky600.withValues(alpha: isDark ? 0.22 : 0.15),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(
-                weather != null ? weatherSfIcon(weather!['code'] as int) : CupertinoIcons.cloud_sun_fill,
-                color: c.accent,
-                size: 22,
-              ),
+            IconBadge(
+              icon: weather != null ? weatherSfIcon(weather!['code'] as int) : CupertinoIcons.cloud_sun_fill,
+              color: c.accent,
+              isDark: isDark,
+              size: 40,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: Space.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,16 +58,14 @@ class WeatherCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         'هوای بوکان',
-                        style: AppText.label.copyWith(
+                        style: AppText.sectionLabel.copyWith(
                           color: isDark ? c.textMuted : c.textSecondary,
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w700,
-                          height: 1.1,
+                          height: 1.4,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: Space.xs + 2),
                   Text(
                     weather != null
                         ? '${faDigits('${weather!['temp'].round()}')}° سانتی‌گراد • ${weatherDesc(weather!['code'] as int)}'
@@ -82,7 +74,7 @@ class WeatherCard extends StatelessWidget {
                             : (weatherError.isNotEmpty ? weatherError : 'در حال دریافت اطلاعات')),
                     style: AppText.cardTitle.copyWith(
                       color: c.textPrimary,
-                      height: 1.2,
+                      height: 1.45,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -90,7 +82,7 @@ class WeatherCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: Space.sm),
             Tooltip(
               message: 'به‌روزرسانی آب و هوا و اوقات شرعی',
               child: DashboardRefreshButton(

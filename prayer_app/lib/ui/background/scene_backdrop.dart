@@ -4,8 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import '../../core/scene_phase.dart';
+import '../../core/weather_codes.dart';
 import '../design/design_system.dart';
 import 'landscape_svg.dart';
+import 'season.dart';
+import 'weather_layer.dart';
 
 /// Full-screen scene behind the dashboard:
 ///
@@ -22,6 +25,11 @@ class SceneBackdrop extends StatelessWidget {
   final Map<String, dynamic>? prayerTimes;
   final int? hijriDay;
   final ScrollController? scrollController;
+  final Season season;
+  final SkyCondition condition;
+
+  /// Widget that rain and snow land on (the first card).
+  final GlobalKey? weatherObstacleKey;
 
   const SceneBackdrop({
     super.key,
@@ -31,7 +39,21 @@ class SceneBackdrop extends StatelessWidget {
     this.prayerTimes,
     this.hijriDay,
     this.scrollController,
+    this.season = Season.spring,
+    this.condition = SkyCondition.clear,
+    this.weatherObstacleKey,
   });
+
+  /// Grey-out over the landscape for heavy skies.
+  static Color _weatherDim(SkyCondition c) => switch (c) {
+    SkyCondition.clear || SkyCondition.partlyCloudy => const Color(0x00000000),
+    SkyCondition.overcast => const Color(0x2E64748B),
+    SkyCondition.drizzle => const Color(0x3364748B),
+    SkyCondition.rain => const Color(0x47475569),
+    SkyCondition.storm => const Color(0x6B1E293B),
+    SkyCondition.fog => const Color(0x40CBD5E1),
+    SkyCondition.snow => const Color(0x2EE2E8F0),
+  };
 
   /// Scroll distance over which parallax/scrim reach their max.
   static const double _scrollRange = 420;
@@ -49,6 +71,8 @@ class SceneBackdrop extends StatelessWidget {
         now: now,
         prayerTimes: prayerTimes,
         hijriDay: hijriDay,
+        season: season,
+        condition: condition,
       ),
     );
 
@@ -73,6 +97,13 @@ class SceneBackdrop extends StatelessWidget {
               );
             },
           ),
+        IgnorePointer(
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: _weatherDim(condition)),
+            duration: Motion.scene,
+            builder: (context, color, _) => ColoredBox(color: color ?? Colors.transparent),
+          ),
+        ),
         // Atmosphere: animate tint across phase / theme changes.
         TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: tint),
@@ -85,11 +116,7 @@ class SceneBackdrop extends StatelessWidget {
             }
             return ListenableBuilder(
               listenable: scrollController!,
-              builder: (context, _) => _Atmosphere(
-                color: base,
-                isDark: isDark,
-                progress: _progress(scrollController!),
-              ),
+              builder: (context, _) => _Atmosphere(color: base, isDark: isDark, progress: _progress(scrollController!)),
             );
           },
         ),
@@ -110,6 +137,7 @@ class SceneBackdrop extends StatelessWidget {
             ),
           ),
         ),
+        WeatherLayer(condition: condition, obstacleKey: weatherObstacleKey, follow: scrollController),
         IgnorePointer(
           child: RepaintBoundary(
             child: CustomPaint(painter: _GrainPainter(isDark: isDark)),

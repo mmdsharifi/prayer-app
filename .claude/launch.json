@@ -18,6 +18,26 @@
         "5055"
       ],
       "port": 5055
+    },
+    {
+      "name": "prayer-web-slow",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "prayer_app/tool/serve_web.mjs",
+        "5056",
+        "300"
+      ],
+      "port": 5056
+    },
+    {
+      "name": "prayer-web-polish",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd prayer_app && flutter run -d web-server --web-port 8767 --web-hostname localhost"
+      ],
+      "port": 8767,
+      "autoPort": false
     }
   ]
 }

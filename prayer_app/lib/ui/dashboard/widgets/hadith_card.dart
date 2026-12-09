@@ -24,77 +24,35 @@ class HadithCard extends StatelessWidget {
     final c = AppColors.of(isDark);
     final jt = jalaliToday(now);
     final h = hadithsList[jt.day % hadithsList.length];
+    final bodyColor = isDark ? c.textPrimary.withValues(alpha: 0.92) : Palette.slate700;
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: Space.cardPadding,
       borderRadius: Radii.cardBr,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardTitle(
           'حدیث روز',
+          subtitle: 'پیامبر (ص) می‌فرمایند',
           icon: CupertinoIcons.quote_bubble_fill,
           iconColor: c.accent,
           isDark: isDark,
         ),
-        Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          height: 1,
-          color: c.divider,
-        ),
+        CardDivider(isDark: isDark),
         Text(
-          'پیامبر (ص) می‌فرمایند:',
-          style: AppText.label.copyWith(
-            color: c.textMuted,
-            fontSize: 12.0,
-            fontWeight: FontWeight.w700,
-          ),
+          h['ar'] ?? '',
+          style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
+          textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 4),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-            child: Text(
-              h['ar'] ?? '',
-              style: AppText.label.copyWith(
-                color: isDark ? Palette.amber50 : c.textPrimary,
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-                height: 1.9,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          height: 1,
-          color: c.divider,
-        ),
-        Text(
-          h['fa'] ?? '',
-          style: AppText.body.copyWith(
-            color: isDark ? c.textPrimary.withValues(alpha: 0.92) : Palette.slate700,
-            height: 1.7,
-          ),
-        ),
+        CardDivider(isDark: isDark),
+        Text(h['fa'] ?? '', style: AppText.body.copyWith(color: bodyColor, height: 1.7)),
         if ((h['ku'] ?? '').isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            h['ku'] ?? '',
-            style: AppText.body.copyWith(
-              color: c.highlight,
-              fontSize: 12.0,
-              height: 1.7,
-            ),
-          ),
+          const SizedBox(height: Space.sm),
+          Text(h['ku'] ?? '', style: AppText.body.copyWith(color: c.highlight, height: 1.7)),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: Space.md),
         Text(
           'صحیح مسلم — اربعین النووی',
-          style: AppText.label.copyWith(
-            color: c.textMuted,
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
+          style: AppText.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w500),
         ),
       ]),
     );

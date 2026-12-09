@@ -16,200 +16,153 @@ class SunanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(isDark);
+    final labelColor = isDark ? c.textMuted : c.textSecondary;
+
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: Space.cardPadding,
       borderRadius: Radii.cardBr,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
           CardTitle(
             sunan.headerTitle,
             icon: CupertinoIcons.sparkles,
             iconColor: Palette.amber500,
             isDark: isDark,
           ),
-          Container(
-            margin: const EdgeInsets.only(top: 8, bottom: 10),
-            height: 1,
-            color: c.divider,
-          ),
+          CardDivider(isDark: isDark),
 
-          // 1. Top Part: Time-based Sunnats
+          // 1. Time-based sunnahs
           if (sunan.timeBased.isNotEmpty) ...[
-            Text(
-              'سنت‌های دارای وقت و زمان‌دار:',
-              style: AppText.label.copyWith(
-                color: isDark ? c.textMuted : c.textSecondary,
-                fontSize: 11.0,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            ...sunan.timeBased.map((item) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Palette.white.withValues(alpha: 0.04)
-                      : Palette.white.withValues(alpha: 0.70),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark ? Palette.white.withValues(alpha: 0.08) : Palette.slate200,
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Palette.amber500.withValues(alpha: isDark ? 0.20 : 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(item.icon, color: Palette.amber500, size: 14),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  item.title,
-                                  style: AppText.label.copyWith(
-                                    color: c.textPrimary,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (item.timeHint != null) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Palette.sky600.withValues(alpha: isDark ? 0.22 : 0.12),
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? Palette.sky400.withValues(alpha: 0.40)
-                                          : Palette.sky600.withValues(alpha: 0.30),
-                                      width: 0.7,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    item.timeHint!,
-                                    style: AppText.caption.copyWith(
-                                      color: c.accent,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.description,
-                            style: AppText.label.copyWith(
-                              color: isDark ? c.textMuted : c.textSecondary,
-                              fontSize: 11.0,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              height: 1,
-              color: c.divider,
-            ),
+            Text('سنت‌های دارای وقت و زمان‌دار', style: AppText.sectionLabel.c(labelColor)),
+            const SizedBox(height: Space.sm),
+            ..._spaced(sunan.timeBased.map((item) => _SunnahRow(
+                  icon: item.icon,
+                  iconColor: Palette.amber500,
+                  title: item.title,
+                  description: item.description,
+                  tag: item.timeHint,
+                  isDark: isDark,
+                ))),
+            CardDivider(isDark: isDark),
           ],
 
-          // 2. Bottom Part: Timeless / Friday Sunnats
+          // 2. Ongoing / Friday sunnahs
           Text(
-            sunan.isFridaySpecial ? 'سنت‌ها و آداب مبارک جمعه:' : 'سنت‌های مستمر و آداب نیکو:',
-            style: AppText.label.copyWith(
-              color: isDark ? c.textMuted : c.textSecondary,
-              fontSize: 11.0,
-              fontWeight: FontWeight.w700,
-            ),
+            sunan.isFridaySpecial ? 'سنت‌ها و آداب مبارک جمعه' : 'سنت‌های مستمر و آداب نیکو',
+            style: AppText.sectionLabel.c(labelColor),
           ),
-          const SizedBox(height: 6),
-          Column(
-            children: sunan.timeless.map((item) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Palette.white.withValues(alpha: 0.03)
-                      : Palette.white.withValues(alpha: 0.60),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: isDark ? Palette.white.withValues(alpha: 0.06) : Palette.slate200,
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: Space.sm),
+          ..._spaced(sunan.timeless.map((item) => _SunnahRow(
+                icon: item.icon,
+                iconColor: c.accent,
+                title: item.title,
+                description: item.description,
+                isDark: isDark,
+              ))),
+        ],
+      ),
+    );
+  }
+
+  /// Gaps go *between* rows only, so the card's bottom padding stays equal to its top.
+  static List<Widget> _spaced(Iterable<Widget> rows) {
+    final out = <Widget>[];
+    for (final r in rows) {
+      if (out.isNotEmpty) out.add(const SizedBox(height: Space.itemGap));
+      out.add(r);
+    }
+    return out;
+  }
+}
+
+class _SunnahRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String description;
+  final String? tag;
+  final bool isDark;
+
+  const _SunnahRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.description,
+    required this.isDark,
+    this.tag,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    return Container(
+      padding: Space.rowPadding,
+      decoration: BoxDecoration(
+        color: isDark ? Palette.white.withValues(alpha: 0.035) : Palette.white.withValues(alpha: 0.65),
+        borderRadius: Radii.mdBr,
+        border: Border.all(
+          color: isDark ? Palette.white.withValues(alpha: 0.07) : Palette.slate200,
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        children: [
+          IconBadge(icon: icon, color: iconColor, isDark: isDark, size: 28),
+          const SizedBox(width: Space.md - 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Container(
-                      margin: const EdgeInsets.only(top: 2),
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Palette.sky600.withValues(alpha: isDark ? 0.20 : 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        item.icon,
-                        color: c.accent,
-                        size: 11,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: AppText.label.copyWith(
-                              color: c.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            item.description,
-                            style: AppText.caption.copyWith(
-                              color: isDark ? c.textMuted : c.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        title,
+                        style: AppText.itemTitle.c(c.textPrimary),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (tag != null) ...[
+                      const SizedBox(width: Space.sm),
+                      _Tag(tag!, isDark: isDark),
+                    ],
                   ],
                 ),
-              );
-            }).toList(),
+                const SizedBox(height: Space.xxs),
+                Text(
+                  description,
+                  style: AppText.caption.copyWith(
+                    color: isDark ? c.textMuted : c.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final bool isDark;
+  const _Tag(this.text, {required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm - 1, vertical: Space.xxs),
+      decoration: BoxDecoration(
+        color: c.accentSoft,
+        borderRadius: Radii.xsBr,
+      ),
+      child: Text(text, style: AppText.micro.c(c.accent)),
     );
   }
 }

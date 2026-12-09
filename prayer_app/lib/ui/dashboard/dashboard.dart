@@ -8,7 +8,10 @@ import '../../data/islamic_data_repository.dart';
 import '../../platform/desktop_integration.dart';
 import '../../platform/splash/splash.dart';
 import '../azkar/azkar_view.dart';
+import '../../core/scene_phase.dart';
+import '../../core/weather_codes.dart';
 import '../background/scene_backdrop.dart';
+import '../background/season.dart';
 import '../design/design_system.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/hadith_card.dart';
@@ -51,6 +54,21 @@ class _DashboardState extends State<Dashboard> {
 
   late AzkarController _azkarController;
   final ScrollController _scrollController = ScrollController();
+
+  /// The first card: rain splashes on it, snow settles on it.
+  final GlobalKey _todayKey = GlobalKey();
+
+  /// Scene preview overrides, e.g. `?phase=sunset&season=winter&weather=snow`.
+  static final Map<String, String> _sceneOverrides = Uri.base.queryParameters;
+
+  static T? _override<T extends Enum>(String key, List<T> values) {
+    final v = _sceneOverrides[key];
+    if (v == null) return null;
+    for (final e in values) {
+      if (e.name == v) return e;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -170,7 +188,7 @@ class _DashboardState extends State<Dashboard> {
       onThemeModeChanged: _setThemeMode,
     );
 
-    final unifiedPrayerBar = PrayerTimesBar(schedule: schedule, isDark: isDark);
+    final unifiedPrayerBar = PrayerTimesBar(schedule: schedule, isDark: isDark, now: widget.now);
 
     final weatherCard = WeatherCard(
       isDark: isDark,
@@ -207,7 +225,7 @@ class _DashboardState extends State<Dashboard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(flex: 11, child: weatherCard),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.cardGap),
                 Expanded(flex: 10, child: zikrCard),
               ],
             ),
@@ -216,7 +234,7 @@ class _DashboardState extends State<Dashboard> {
           return Column(
             children: [
               weatherCard,
-              const SizedBox(height: 10),
+              const SizedBox(height: Space.cardGap),
               zikrCard,
             ],
           );
@@ -224,7 +242,10 @@ class _DashboardState extends State<Dashboard> {
       },
     );
 
-    final todayCard = TodayCard(schedule: schedule, now: widget.now, isDark: isDark);
+    final todayCard = KeyedSubtree(
+      key: _todayKey,
+      child: TodayCard(schedule: schedule, now: widget.now, isDark: isDark),
+    );
     final hadithCard = HadithCard(data: widget.data, now: widget.now, isDark: isDark);
     final sunanCard = SunanCard(sunan: schedule.sunan, isDark: isDark);
     final quranCard = QuranJuzCard(data: widget.data, now: widget.now, isDark: isDark);
@@ -234,7 +255,10 @@ class _DashboardState extends State<Dashboard> {
       child: Stack(children: [
       Positioned.fill(
         child: SceneBackdrop(
-          phase: schedule.phase,
+          phase: _override('phase', ScenePhase.values) ?? schedule.phase,
+          season: _override('season', Season.values) ?? seasonForJalaliMonth(schedule.jalali.month),
+          condition: _override('weather', SkyCondition.values) ?? skyConditionFor(weather?['code'] as int?),
+          weatherObstacleKey: _todayKey,
           isDark: isDark,
           now: widget.now,
           prayerTimes: schedule.prayerTimes,
@@ -242,7 +266,7 @@ class _DashboardState extends State<Dashboard> {
           scrollController: _scrollController,
         ),
       ),
-      SafeArea(
+      if (!_sceneOverrides.containsKey('bare')) SafeArea(
         child: Column(children: [
           macHeader,
           Expanded(

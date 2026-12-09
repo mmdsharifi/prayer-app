@@ -126,7 +126,7 @@ void main() {
     expect(find.text('آیاتی از قرآن'), findsOneWidget);
     expect(find.textContaining('جزء ۵'), findsAtLeastNWidgets(1));
     expect(find.textContaining('امانت‌ها را به صاحبانشان بازگردانید'), findsOneWidget);
-    expect(find.text('نکته و تفسیر آیه:'), findsOneWidget);
+    expect(find.text('نکته و تفسیر آیه'), findsOneWidget);
 
     // Tap next verse chevron control
     await tester.tap(find.byTooltip('آیه بعدی'));

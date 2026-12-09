@@ -51,24 +51,36 @@ abstract final class Space {
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 14;
-  static const double xl = 16;
+  static const double lg = 16;
+  static const double xl = 20;
   static const double xxl = 24;
   static const double xxxl = 32;
 
-  /// Gap between dashboard cards.
-  static const double cardGap = 14;
+  /// Gap between dashboard cards, in both directions (stacked and side by side).
+  static const double cardGap = 12;
 
-  /// Default card padding.
-  static const cardPadding = EdgeInsets.all(14);
-  static const cardPaddingWide = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
+  /// Gap between sibling rows inside a card (list items, chips).
+  static const double itemGap = 8;
+
+  /// Space above and below an in-card divider.
+  static const double section = 12;
+
+  /// Card padding: content cards and compact single-row cards.
+  static const cardPadding = EdgeInsets.all(16);
+  static const cardPaddingCompact = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+
+  /// Padding of inset rows inside a card.
+  static const rowPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
 
   /// Horizontal page gutter and max content width.
   static const double pageGutter = 24;
   static const double contentMaxWidth = 880;
+
+  /// Minimum hit area for icon buttons.
+  static const double minTap = 32;
 }
 
-/// Corner radii.
+/// Corner radii. Nested surfaces step down: card 18 → inset row 12 → badge 8 → chip 6.
 abstract final class Radii {
   static const double xs = 6;
   static const double sm = 8;
@@ -79,6 +91,7 @@ abstract final class Radii {
   static const double pill = 999;
 
   static const BorderRadius cardBr = BorderRadius.all(Radius.circular(card));
+  static const BorderRadius xsBr = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius smBr = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdBr = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgBr = BorderRadius.all(Radius.circular(lg));

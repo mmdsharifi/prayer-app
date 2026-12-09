@@ -69,7 +69,7 @@ class TodayCard extends StatelessWidget {
 
     return LiquidGlassCard(
       isDark: isDark,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: Space.cardPadding,
       borderRadius: Radii.cardBr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,19 +91,16 @@ class TodayCard extends StatelessWidget {
                         color: c.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: Space.xxs),
                     Text(
                       cardSubtitle,
-                      style: AppText.label.copyWith(
-                        color: c.textMuted,
-                        fontSize: 12.0,
-                      ),
+                      style: AppText.label.c(c.textMuted),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Space.md),
               // Live Clock
               LiveClockWidget(
                 fixedTime: now,
@@ -111,11 +108,7 @@ class TodayCard extends StatelessWidget {
               ),
             ],
           ),
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 10),
-            height: 1,
-            color: c.divider,
-          ),
+          CardDivider(isDark: isDark),
           // 4 Clean Column Items without individual inner capsule boxes
           LayoutBuilder(
             builder: (context, constraints) {
@@ -139,11 +132,7 @@ class TodayCard extends StatelessWidget {
                         Expanded(child: kurdishCol),
                       ],
                     ),
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      height: 1,
-                      color: c.divider,
-                    ),
+                    CardDivider(isDark: isDark, spacing: Space.sm + 2),
                     Row(
                       children: [
                         Expanded(flex: 2, child: hijriRamadanCol),
@@ -172,21 +161,14 @@ class TodayCard extends StatelessWidget {
       children: [
         Text(
           line1,
-          style: AppText.label.copyWith(
-            color: c.textPrimary,
-            fontSize: 12.0,
-            fontWeight: FontWeight.w800,
-          ),
+          style: AppText.itemTitle.c(c.textPrimary),
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 2.5),
+        const SizedBox(height: Space.xxs),
         Text(
           line2,
-          style: AppText.label.copyWith(
-            color: c.textMuted,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: AppText.label.c(c.textMuted).tabular,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
         ),
@@ -213,21 +195,14 @@ class TodayCard extends StatelessWidget {
             children: [
               Text(
                 hijriLine1,
-                style: AppText.label.copyWith(
-                  color: c.textPrimary,
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: AppText.itemTitle.c(c.textPrimary),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2.5),
+              const SizedBox(height: Space.xxs),
               Text(
                 hijriLine2,
-                style: AppText.label.copyWith(
-                  color: c.textMuted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: AppText.label.c(c.textMuted).tabular,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -235,14 +210,7 @@ class TodayCard extends StatelessWidget {
           ),
         ),
         // Subtle vertical divider line
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: 0.8,
-          height: 24,
-          color: isDark
-              ? Palette.white.withValues(alpha: 0.10)
-              : Palette.black.withValues(alpha: 0.08),
-        ),
+        Container(width: 1, height: 28, color: c.divider),
         // Ramadan countdown column
         Expanded(
           child: Column(
@@ -251,15 +219,11 @@ class TodayCard extends StatelessWidget {
             children: [
               Text(
                 ramadanText,
-                style: AppText.label.copyWith(
-                  color: c.textPrimary,
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: AppText.itemTitle.c(c.textPrimary),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2.5),
+              const SizedBox(height: Space.xxs),
               Text(
                 'تا رمضان',
                 style: AppText.label.copyWith(

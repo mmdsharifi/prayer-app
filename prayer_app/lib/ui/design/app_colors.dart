@@ -75,9 +75,9 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Palette.rose400,
     divider: Color(0x14FFFFFF), // white @ 8%
     subtleFill: Color(0x0FFFFFFF), // white @ 6%
-    glassTop: Color(0x9E1E293B), // slate800 @ 62%
-    glassMid: Color(0xB30F172A), // slate900 @ 70%
-    glassBottom: Color(0xC7070D1A), // slate950 @ 78%
+    glassTop: Color(0x851E293B), // slate800 @ 52%
+    glassMid: Color(0x990F172A), // slate900 @ 60%
+    glassBottom: Color(0xB0070D1A), // slate950 @ 69%
     glassRim: Color(0x477DD3FC), // sky300 @ 28%
     shadow: Color(0x61000000), // black @ 38%
     glow: Color(0x1F0284C7), // sky600 @ 12%
@@ -100,9 +100,9 @@ class AppColors extends ThemeExtension<AppColors> {
     danger: Color(0xFFE11D48),
     divider: Color(0x0F000000), // black @ 6%
     subtleFill: Color(0x0A0F172A),
-    glassTop: Color(0xE0FFFFFF), // white @ 88%
-    glassMid: Color(0xCCF8FAFC), // slate50 @ 80%
-    glassBottom: Color(0xBDEFF6FF), // sky50 @ 74%
+    glassTop: Color(0xC7FFFFFF), // white @ 78%
+    glassMid: Color(0xB3F8FAFC), // slate50 @ 70%
+    glassBottom: Color(0xA3EFF6FF), // sky50 @ 64%
     glassRim: Color(0xF2FFFFFF),
     shadow: Color(0x120F172A), // slate900 @ 7%
     glow: Color(0x1A38BDF8),
