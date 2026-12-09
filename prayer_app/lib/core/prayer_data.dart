@@ -1,8 +1,14 @@
-import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
 import 'dhikr_model.dart';
 
+/// Jalali month lengths (Esfand has 30 days in leap years).
+const jalaliMonthLengths = <String, int>{
+  'فروردین': 31, 'اردیبهشت': 31, 'خرداد': 31, 'تیر': 31, 'مرداد': 31, 'شهریور': 31,
+  'مهر': 30, 'آبان': 30, 'آذر': 30, 'دی': 30, 'بهمن': 30, 'اسفند': 30,
+};
+
 class PrayerData {
+  /// Prayer times keyed by Jalali "month-day"; filled from the chosen city's
+  /// table (see `prayer_cities.dart`).
   final Map<String, dynamic> times;
   final Map<String, int> months;
   Map<String, dynamic> azkar = const {};
@@ -13,33 +19,13 @@ class PrayerData {
   List<dynamic> quranJuz = const [];
   PrayerData(this.times, this.months);
 
-  static Future<PrayerData> load() async {
-    final s = await rootBundle.loadString('assets/times.json');
-    final j = jsonDecode(s);
-    final d = PrayerData(
-        j['times'], Map<String, dynamic>.from(j['months']).cast<String, int>());
-    d.azkar = jsonDecode(await rootBundle.loadString('assets/azkar.json'));
-    try {
-      final fullAzkarJson =
-          jsonDecode(await rootBundle.loadString('assets/azkar_full.json'));
-      d.fullMorningAzkar = ((fullAzkarJson['morning'] as List?) ?? [])
-          .map((e) => DhikrItem.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      d.fullEveningAzkar = ((fullAzkarJson['evening'] as List?) ?? [])
-          .map((e) => DhikrItem.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-    } catch (_) {
-      d.fullMorningAzkar = [];
-      d.fullEveningAzkar = [];
-    }
-    d.schedule =
-        (jsonDecode(await rootBundle.loadString('assets/schedule.json')))['schedule_rules'];
-    d.hadiths = (jsonDecode(await rootBundle.loadString('assets/hadith.json')))['hadiths'];
-    try {
-      d.quranJuz = (jsonDecode(await rootBundle.loadString('assets/quran_juz.json')))['juz_list'];
-    } catch (_) {
-      d.quranJuz = [];
-    }
-    return d;
-  }
+  /// A copy sharing all content except the prayer-times table.
+  PrayerData withTimes(Map<String, dynamic> newTimes) => PrayerData(newTimes, months)
+    ..azkar = azkar
+    ..fullMorningAzkar = fullMorningAzkar
+    ..fullEveningAzkar = fullEveningAzkar
+    ..schedule = schedule
+    ..hadiths = hadiths
+    ..quranJuz = quranJuz;
+
 }

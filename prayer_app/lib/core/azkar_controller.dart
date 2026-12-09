@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'app_settings.dart' show AppClock;
 import 'dhikr_model.dart';
 import 'prayer_schedule.dart' show faDigits;
 
@@ -27,7 +28,7 @@ class AzkarController extends ChangeNotifier {
     required this.morningList,
     required this.eveningList,
     String defaultCategory = 'morning',
-    this.clock = DateTime.now,
+    this.clock = AppClock.now,
   }) : _activeCategory = defaultCategory {
     _syncDateKey();
   }

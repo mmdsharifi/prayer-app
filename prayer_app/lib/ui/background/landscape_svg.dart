@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart' show RenderingStrategy;
+import '../../core/app_settings.dart' show AppClock;
 import '../../core/scene_phase.dart';
 import '../../core/weather_codes.dart';
 import '../design/tokens.dart';
@@ -147,7 +148,7 @@ class _LandscapeSvgState extends State<LandscapeSvg> {
   @override
   Widget build(BuildContext context) {
     final phase = widget.phase;
-    final effectiveNow = widget.now ?? DateTime.now();
+    final effectiveNow = widget.now ?? AppClock.now();
     final effectivePrayerTimes =
         widget.prayerTimes ??
         {'fajr': '04:30', 'sunrise': '06:00', 'dhuhr': '12:30', 'asr': '16:00', 'maghrib': '19:30', 'isha': '21:00'};

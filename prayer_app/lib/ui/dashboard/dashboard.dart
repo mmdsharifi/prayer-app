@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../core/app_settings.dart';
 import '../../core/azkar_controller.dart';
+import '../../core/prayer_cities.dart';
 import '../../core/prayer_data.dart';
 import '../../core/prayer_schedule.dart';
 import '../../core/theme_resolution.dart';
@@ -13,6 +15,7 @@ import '../../core/weather_codes.dart';
 import '../background/scene_backdrop.dart';
 import '../background/season.dart';
 import '../design/design_system.dart';
+import '../settings/settings_page.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/hadith_card.dart';
 import 'widgets/prayer_times_bar.dart';
@@ -32,6 +35,17 @@ class Dashboard extends StatefulWidget {
   final AppThemeMode? initialThemeMode;
   final ValueChanged<AppThemeMode>? onThemeChanged;
 
+  /// User settings (city, time zone, …). When null the settings button is
+  /// hidden.
+  final SettingsController? settings;
+
+  /// Cities offered in settings, and the one in use (weather is fetched for it).
+  final PrayerCityCatalog catalog;
+  final PrayerCity city;
+
+  /// Weather source; defaults to the network repository.
+  final IslamicDataRepository? repository;
+
   const Dashboard({
     super.key,
     required this.data,
@@ -39,6 +53,10 @@ class Dashboard extends StatefulWidget {
     this.onRefresh,
     this.initialThemeMode,
     this.onThemeChanged,
+    this.settings,
+    this.catalog = PrayerCityCatalog.fallback,
+    this.city = PrayerCity.bukan,
+    this.repository,
   });
 
   @override
@@ -86,6 +104,26 @@ class _DashboardState extends State<Dashboard> {
   }
 
   @override
+  void didUpdateWidget(Dashboard old) {
+    super.didUpdateWidget(old);
+    final mode = widget.initialThemeMode;
+    if (mode != null && mode != old.initialThemeMode) _themeMode = mode;
+    final c = widget.city;
+    if (c.latitude != _weatherLat || c.longitude != _weatherLon) {
+      weather = null;
+      _loadWeather();
+    }
+  }
+
+  Future<void> _openSettings(bool isDark) async {
+    final controller = widget.settings;
+    if (controller == null) return;
+    await Navigator.of(context).push(
+      SettingsPage.route(controller: controller, catalog: widget.catalog, isDark: isDark),
+    );
+  }
+
+  @override
   void dispose() {
     _azkarController.dispose();
     _scrollController.dispose();
@@ -97,15 +135,22 @@ class _DashboardState extends State<Dashboard> {
     widget.onThemeChanged?.call(mode);
   }
 
-  final IslamicDataRepository _repository = HttpIslamicDataRepository();
+  late final IslamicDataRepository _repository = widget.repository ?? HttpIslamicDataRepository();
+
+  double? _weatherLat;
+  double? _weatherLon;
 
   Future<void> _loadWeather() async {
+    final city = widget.city;
+    _weatherLat = city.latitude;
+    _weatherLon = city.longitude;
     setState(() {
       _isLoadingWeather = true;
       weatherError = '';
     });
     try {
-      final w = await _repository.fetchWeather();
+      final w = await _repository.fetchWeather(lat: city.latitude, lon: city.longitude);
+      if (city.latitude != _weatherLat || city.longitude != _weatherLon) return; // superseded
       if (mounted) {
         setState(() {
           if (w != null) {
@@ -137,7 +182,7 @@ class _DashboardState extends State<Dashboard> {
     setState(() => _isRefreshing = true);
     await _loadWeather();
     widget.onRefresh?.call();
-    final schedule = PrayerSchedule.resolve(data: widget.data, now: DateTime.now());
+    final schedule = PrayerSchedule.resolve(data: widget.data, now: AppClock.now());
     String? hadith;
     if (widget.data.hadiths.isNotEmpty) {
       hadith = widget.data.hadiths[schedule.jalali.day % widget.data.hadiths.length]['fa'] as String?;
@@ -186,6 +231,7 @@ class _DashboardState extends State<Dashboard> {
       isDark: isDark,
       themeMode: _themeMode,
       onThemeModeChanged: _setThemeMode,
+      onOpenSettings: widget.settings == null ? null : () => _openSettings(isDark),
     );
 
     final unifiedPrayerBar = PrayerTimesBar(schedule: schedule, isDark: isDark, now: widget.now);
@@ -194,6 +240,7 @@ class _DashboardState extends State<Dashboard> {
       isDark: isDark,
       weather: weather,
       weatherError: weatherError,
+      cityName: widget.city.name,
       isLoadingWeather: _isLoadingWeather,
       isRefreshing: _isRefreshing,
       onRefresh: _refreshAll,

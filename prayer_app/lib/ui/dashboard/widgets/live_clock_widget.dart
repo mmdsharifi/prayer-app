@@ -1,5 +1,6 @@
 import 'dart:async' show Timer;
 import 'package:flutter/cupertino.dart';
+import '../../../core/app_settings.dart' show AppClock;
 import '../../../core/prayer_schedule.dart' show faDigits;
 import '../../design/design_system.dart';
 
@@ -26,14 +27,14 @@ class _LiveClockWidgetState extends State<LiveClockWidget> {
   @override
   void initState() {
     super.initState();
-    _currentTime = widget.fixedTime ?? DateTime.now();
+    _currentTime = widget.fixedTime ?? AppClock.now();
     // One tick per second: blink the colon and (when live) advance the time.
     // A discrete blink costs one frame per second instead of a 60fps pulse.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
       setState(() {
-        if (widget.fixedTime == null) _currentTime = DateTime.now();
+        if (widget.fixedTime == null) _currentTime = AppClock.now();
         _colonOn = reduceMotion || !_colonOn;
       });
     });

@@ -36,13 +36,22 @@
         l.href = href;
         document.head.appendChild(l);
       }
+      // The chosen city's prayer table (settings saved by shared_preferences).
+      function savedCityId() {
+        try {
+          var raw = localStorage.getItem('flutter.app_settings_v2');
+          var id = raw && JSON.parse(JSON.parse(raw)).cityId;
+          return /^\d+$/.test(String(id)) ? String(id) : '22';
+        } catch (e) { return '22'; }
+      }
       // Fonts and data the first screen needs: fetch now, alongside the engine,
       // instead of after it starts (Flutter requests these only once it is running).
       ['assets/FontManifest.json', 'assets/fonts/MaterialIcons-Regular.otf',
        'assets/assets/fonts/Estedad-Regular.ttf', 'assets/assets/fonts/Estedad-Medium.ttf',
        'assets/assets/fonts/Estedad-SemiBold.ttf', 'assets/assets/fonts/Estedad-Bold.ttf',
        'assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
-       'assets/assets/times.json', 'assets/assets/azkar.json', 'assets/assets/azkar_full.json',
+       'assets/assets/prayer_times/cities.json', 'assets/assets/prayer_times/' + savedCityId() + '.json',
+       'assets/assets/azkar.json', 'assets/assets/azkar_full.json',
        'assets/assets/schedule.json', 'assets/assets/hadith.json', 'assets/assets/quran_juz.json'
       ].forEach(function (f) { preload(f, 'fetch'); });
       if (gc) {

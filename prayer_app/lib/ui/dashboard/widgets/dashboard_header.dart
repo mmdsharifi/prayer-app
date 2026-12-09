@@ -8,13 +8,41 @@ class DashboardHeader extends StatelessWidget {
   final bool isDark;
   final AppThemeMode themeMode;
   final ValueChanged<AppThemeMode> onThemeModeChanged;
+  final VoidCallback? onOpenSettings;
 
   const DashboardHeader({
     super.key,
     required this.isDark,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.onOpenSettings,
   });
+
+  /// Shared chrome of the header's square icon buttons.
+  Widget _chrome(Widget child) => Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [Palette.slate800.withValues(alpha: 0.62), Palette.slate900.withValues(alpha: 0.72)]
+                : [Palette.white.withValues(alpha: 0.92), Palette.slate50.withValues(alpha: 0.85)],
+          ),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isDark ? Palette.sky300.withValues(alpha: 0.25) : Palette.slate200,
+            width: 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Palette.black.withValues(alpha: 0.25) : Palette.slate900.withValues(alpha: 0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: child,
+      );
 
   Widget _themeToggleBtn() {
     final c = AppColors.of(isDark);
@@ -140,6 +168,17 @@ class DashboardHeader extends StatelessWidget {
           ),
         );
 
+        Widget? settingsBtn = onOpenSettings == null
+            ? null
+            : _chrome(IconButton(
+                key: const ValueKey('settingsBtn'),
+                tooltip: 'تنظیمات',
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(),
+                icon: Icon(CupertinoIcons.gear_alt_fill, color: c.textPrimary, size: 15),
+                onPressed: onOpenSettings,
+              ));
+
         Widget widgetBtn = Container(
           decoration: BoxDecoration(
             gradient: isDark
@@ -198,6 +237,10 @@ class DashboardHeader extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (settingsBtn != null) ...[
+                    settingsBtn,
+                    const SizedBox(width: 6),
+                  ],
                   _themeToggleBtn(),
                   if (DesktopIntegration.isSupported) ...[
                     const SizedBox(width: 6),

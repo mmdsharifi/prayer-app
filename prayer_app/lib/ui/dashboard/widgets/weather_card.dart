@@ -9,6 +9,7 @@ class WeatherCard extends StatelessWidget {
   final bool isDark;
   final Map<String, dynamic>? weather;
   final String weatherError;
+  final String cityName;
   final bool isLoadingWeather;
   final bool isRefreshing;
   final Future<void> Function() onRefresh;
@@ -18,6 +19,7 @@ class WeatherCard extends StatelessWidget {
     required this.isDark,
     required this.weather,
     required this.weatherError,
+    this.cityName = 'بوکان',
     required this.isLoadingWeather,
     required this.isRefreshing,
     required this.onRefresh,
@@ -57,7 +59,7 @@ class WeatherCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'هوای بوکان',
+                        'هوای $cityName',
                         style: AppText.sectionLabel.copyWith(
                           color: isDark ? c.textMuted : c.textSecondary,
                           height: 1.4,

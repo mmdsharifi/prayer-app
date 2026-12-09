@@ -24,7 +24,6 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
     Future<String?> load(String path) =>
         rootBundle.loadString(path).then<String?>((v) => v, onError: (_) => null);
     final files = await Future.wait([
-      rootBundle.loadString('assets/times.json'),
       rootBundle.loadString('assets/azkar.json'),
       load('assets/azkar_full.json'),
       rootBundle.loadString('assets/schedule.json'),
@@ -32,14 +31,11 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
       load('assets/quran_juz.json'),
     ]);
 
-    final j = jsonDecode(files[0]!);
-    final d = PrayerData(
-      j['times'],
-      Map<String, dynamic>.from(j['months']).cast<String, int>(),
-    );
-    d.azkar = jsonDecode(files[1]!);
+    // Prayer times are per city and loaded separately (loadCityTimes).
+    final d = PrayerData(const {}, jalaliMonthLengths);
+    d.azkar = jsonDecode(files[0]!);
     try {
-      final fullAzkarJson = jsonDecode(files[2]!);
+      final fullAzkarJson = jsonDecode(files[1]!);
       d.fullMorningAzkar = ((fullAzkarJson['morning'] as List?) ?? [])
           .map((e) => DhikrItem.fromJson(Map<String, dynamic>.from(e)))
           .toList();
@@ -50,10 +46,10 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
       d.fullMorningAzkar = [];
       d.fullEveningAzkar = [];
     }
-    d.schedule = jsonDecode(files[3]!)['schedule_rules'];
-    d.hadiths = jsonDecode(files[4]!)['hadiths'];
+    d.schedule = jsonDecode(files[2]!)['schedule_rules'];
+    d.hadiths = jsonDecode(files[3]!)['hadiths'];
     try {
-      d.quranJuz = jsonDecode(files[5]!)['juz_list'];
+      d.quranJuz = jsonDecode(files[4]!)['juz_list'];
     } catch (_) {
       d.quranJuz = [];
     }

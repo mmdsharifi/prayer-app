@@ -1,0 +1,334 @@
+{
+ "source": "namoodev.ir API via alamal_islamic_knowledge_revised-7.html",
+ "default_city_id": 22,
+ "cities": [
+  {
+   "id": 20,
+   "name": "ارومیه",
+   "province": "آذربایجان غربی",
+   "lat": 37.555278,
+   "lon": 45.0725,
+   "hanafi": false
+  },
+  {
+   "id": 21,
+   "name": "اشنویه",
+   "province": "آذربایجان غربی",
+   "lat": 37.039722,
+   "lon": 45.098333,
+   "hanafi": false
+  },
+  {
+   "id": 22,
+   "name": "بوکان",
+   "province": "آذربایجان غربی",
+   "lat": 36.521111,
+   "lon": 46.208889,
+   "hanafi": false
+  },
+  {
+   "id": 23,
+   "name": "پیرانشهر",
+   "province": "آذربایجان غربی",
+   "lat": 36.694444,
+   "lon": 45.141667,
+   "hanafi": false
+  },
+  {
+   "id": 26,
+   "name": "خوی",
+   "province": "آذربایجان غربی",
+   "lat": 38.550278,
+   "lon": 44.952222,
+   "hanafi": false
+  },
+  {
+   "id": 27,
+   "name": "سردشت",
+   "province": "آذربایجان غربی",
+   "lat": 36.155278,
+   "lon": 45.478889,
+   "hanafi": false
+  },
+  {
+   "id": 30,
+   "name": "ماکو",
+   "province": "آذربایجان غربی",
+   "lat": 39.295278,
+   "lon": 44.516667,
+   "hanafi": false
+  },
+  {
+   "id": 31,
+   "name": "مهاباد",
+   "province": "آذربایجان غربی",
+   "lat": 36.763056,
+   "lon": 45.722222,
+   "hanafi": false
+  },
+  {
+   "id": 33,
+   "name": "نقده",
+   "province": "آذربایجان غربی",
+   "lat": 36.955278,
+   "lon": 45.388056,
+   "hanafi": false
+  },
+  {
+   "id": 86,
+   "name": "تهران",
+   "province": "تهران",
+   "lat": 35.696111,
+   "lon": 51.423056,
+   "hanafi": false
+  },
+  {
+   "id": 128,
+   "name": "مشهد",
+   "province": "خراسان رضوی",
+   "lat": 36.260462,
+   "lon": 59.616755,
+   "hanafi": false
+  },
+  {
+   "id": 192,
+   "name": "شیراز",
+   "province": "فارس",
+   "lat": 29.591768,
+   "lon": 52.583698,
+   "hanafi": false
+  },
+  {
+   "id": 210,
+   "name": "بانه",
+   "province": "کردستان",
+   "lat": 35.9986,
+   "lon": 45.882343,
+   "hanafi": false
+  },
+  {
+   "id": 214,
+   "name": "سقز",
+   "province": "کردستان",
+   "lat": 36.246389,
+   "lon": 46.266389,
+   "hanafi": false
+  },
+  {
+   "id": 215,
+   "name": "سنندج",
+   "province": "کردستان",
+   "lat": 35.321875,
+   "lon": 46.986165,
+   "hanafi": false
+  },
+  {
+   "id": 218,
+   "name": "مریوان",
+   "province": "کردستان",
+   "lat": 35.526944,
+   "lon": 46.176389,
+   "hanafi": false
+  },
+  {
+   "id": 237,
+   "name": "ثلاث باباجانی",
+   "province": "کرمانشاه",
+   "lat": 34.735837,
+   "lon": 46.149397,
+   "hanafi": false
+  },
+  {
+   "id": 238,
+   "name": "جوانرود",
+   "province": "کرمانشاه",
+   "lat": 34.806667,
+   "lon": 46.488611,
+   "hanafi": false
+  },
+  {
+   "id": 240,
+   "name": "روانسر",
+   "province": "کرمانشاه",
+   "lat": 34.712089,
+   "lon": 46.6513,
+   "hanafi": false
+  },
+  {
+   "id": 241,
+   "name": "سرپل ذهاب",
+   "province": "کرمانشاه",
+   "lat": 34.461111,
+   "lon": 45.862778,
+   "hanafi": false
+  },
+  {
+   "id": 245,
+   "name": "کرمانشاه",
+   "province": "کرمانشاه",
+   "lat": 34.457623,
+   "lon": 46.670534,
+   "hanafi": false
+  },
+  {
+   "id": 322,
+   "name": "پاوه",
+   "province": "کرمانشاه",
+   "lat": 35.043333,
+   "lon": 46.356389,
+   "hanafi": false
+  },
+  {
+   "id": 402,
+   "name": "بندرعباس",
+   "province": "هرمزگان",
+   "lat": 27.183222,
+   "lon": 56.266646,
+   "hanafi": false
+  },
+  {
+   "id": 407,
+   "name": "قشم",
+   "province": "هرمزگان",
+   "lat": 26.811867,
+   "lon": 55.891321,
+   "hanafi": false
+  },
+  {
+   "id": 410,
+   "name": "بستک",
+   "province": "هرمزگان",
+   "lat": 27.199167,
+   "lon": 54.366667,
+   "hanafi": false
+  },
+  {
+   "id": 432,
+   "name": "تالش",
+   "province": "گیلان",
+   "lat": 37.797799,
+   "lon": 48.903572,
+   "hanafi": false
+  },
+  {
+   "id": 433,
+   "name": "ریگان",
+   "province": "سیستان و بلوچستان",
+   "lat": 28.651696,
+   "lon": 59.015801,
+   "hanafi": true
+  },
+  {
+   "id": 434,
+   "name": "لافت",
+   "province": "هرمزگان",
+   "lat": 26.898448,
+   "lon": 55.760733,
+   "hanafi": false
+  },
+  {
+   "id": 436,
+   "name": "هشجین",
+   "province": "اردبیل",
+   "lat": 37.370628,
+   "lon": 48.32095,
+   "hanafi": false
+  },
+  {
+   "id": 437,
+   "name": "درگهان-قشم",
+   "province": "هرمزگان",
+   "lat": 26.960734,
+   "lon": 56.064142,
+   "hanafi": false
+  },
+  {
+   "id": 438,
+   "name": "دیرستان-قشم",
+   "province": "هرمزگان",
+   "lat": 26.743827,
+   "lon": 55.932684,
+   "hanafi": false
+  },
+  {
+   "id": 439,
+   "name": "رمچاه-قشم",
+   "province": "هرمزگان",
+   "lat": 26.910589,
+   "lon": 56.142046,
+   "hanafi": false
+  },
+  {
+   "id": 440,
+   "name": "سرریگ-قشم",
+   "province": "هرمزگان",
+   "lat": 26.681695,
+   "lon": 55.470928,
+   "hanafi": false
+  },
+  {
+   "id": 441,
+   "name": "سوزا-قشم",
+   "province": "هرمزگان",
+   "lat": 26.782834,
+   "lon": 56.065295,
+   "hanafi": false
+  },
+  {
+   "id": 442,
+   "name": "طبل-قشم",
+   "province": "هرمزگان",
+   "lat": 26.757502,
+   "lon": 55.727528,
+   "hanafi": false
+  },
+  {
+   "id": 444,
+   "name": "کوشه-قشم",
+   "province": "هرمزگان",
+   "lat": 26.858811,
+   "lon": 56.007239,
+   "hanafi": false
+  },
+  {
+   "id": 445,
+   "name": "گورزین-قشم",
+   "province": "هرمزگان",
+   "lat": 26.795391,
+   "lon": 55.830469,
+   "hanafi": false
+  },
+  {
+   "id": 446,
+   "name": "گوری-قشم",
+   "province": "هرمزگان",
+   "lat": 26.633889,
+   "lon": 55.363905,
+   "hanafi": false
+  },
+  {
+   "id": 447,
+   "name": "گیاهدان-قشم",
+   "province": "هرمزگان",
+   "lat": 26.919812,
+   "lon": 56.063554,
+   "hanafi": false
+  },
+  {
+   "id": 448,
+   "name": "پارسیان",
+   "province": "هرمزگان",
+   "lat": 27.20956,
+   "lon": 53.039659,
+   "hanafi": false
+  },
+  {
+   "id": 450,
+   "name": "هرم و کاریان",
+   "province": "فارس",
+   "lat": 28.180377,
+   "lon": 53.483189,
+   "hanafi": false
+  }
+ ]
+}
