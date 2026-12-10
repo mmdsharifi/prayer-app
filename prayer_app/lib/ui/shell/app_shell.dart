@@ -193,9 +193,13 @@ class _GlassBottomBar extends StatelessWidget {
             indicatorColor: c.accentSoft,
             selectedIndex: index,
             onDestinationSelected: onSelect,
+            // Merged with the theme so labels keep the app font (Estedad).
             labelTextStyle: WidgetStateProperty.resolveWith(
-              (s) => AppText.caption.c(
-                s.contains(WidgetState.selected) ? c.textPrimary : c.textMuted,
+              (s) => _withAppFont(
+                context,
+                AppText.caption.c(
+                  s.contains(WidgetState.selected) ? c.textPrimary : c.textMuted,
+                ),
               ),
             ),
             destinations: [
@@ -230,6 +234,8 @@ class _GlassRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(isDark);
+    // Beside the icon (extended) the label reads as a list item.
+    final labelStyle = extended ? AppText.cardTitle : AppText.label;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: Glass.blur, sigmaY: Glass.blur),
@@ -252,8 +258,8 @@ class _GlassRail extends StatelessWidget {
               labelType: extended
                   ? NavigationRailLabelType.none
                   : NavigationRailLabelType.all,
-              selectedLabelTextStyle: AppText.label.c(c.textPrimary),
-              unselectedLabelTextStyle: AppText.label.c(c.textMuted),
+              selectedLabelTextStyle: _withAppFont(context, labelStyle.c(c.textPrimary)),
+              unselectedLabelTextStyle: _withAppFont(context, labelStyle.c(c.textMuted)),
               groupAlignment: -0.85,
               destinations: [
                 for (final d in shellDestinations)
@@ -274,6 +280,11 @@ class _GlassRail extends StatelessWidget {
     );
   }
 }
+
+/// Navigation widgets use a given label style as-is, so it is merged onto
+/// the theme's label style to keep the app font family.
+TextStyle _withAppFont(BuildContext context, TextStyle style) =>
+    Theme.of(context).textTheme.labelMedium!.merge(style);
 
 /// Keeps every tab alive and switches between them with the fade-through
 /// pattern (spec 000 §6), or a short cross-fade under reduce-motion.
