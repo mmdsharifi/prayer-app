@@ -1,0 +1,48 @@
+{
+  "_doc": "Downloadable translations and tafsirs (spec 000 D-5, D-6, D-13). Only the Arabic text is bundled; each pack is fetched on demand from QuranEnc.com, unmodified, with its publisher credited (QuranEnc terms). All are from Ahl al-Sunnah wal-Jama'ah publishers. approxMb is shown before download.",
+  "version": 1,
+  "packs": [
+    {
+      "key": "persian_ih",
+      "kind": "translation",
+      "lang": "fa",
+      "title": "ترجمهٔ فارسی",
+      "by": "مرکز ترجمهٔ رواد، با همکاری انجمن دعوت ربوه و IslamHouse.com",
+      "approxMb": 1.7,
+      "default": true
+    },
+    {
+      "key": "kurdish_bamoki",
+      "kind": "translation",
+      "lang": "ckb",
+      "title": "وەرگێڕانی کوردی",
+      "by": "محمد صالح بامۆکی",
+      "approxMb": 1.6
+    },
+    {
+      "key": "persian_mokhtasar",
+      "kind": "tafsir",
+      "lang": "fa",
+      "title": "المختصر فی تفسیر القرآن (فارسی)",
+      "by": "مرکز تفسیر للدراسات القرآنیة",
+      "approxMb": 3.1,
+      "default": true
+    },
+    {
+      "key": "kurdish_mokhtasar",
+      "kind": "tafsir",
+      "lang": "ckb",
+      "title": "المختصر فی تفسیر القرآن (کوردی)",
+      "by": "مرکز تفسیر للدراسات القرآنیة",
+      "approxMb": 3.9
+    },
+    {
+      "key": "persian_saadi",
+      "kind": "tafsir",
+      "lang": "fa",
+      "title": "تفسیر سعدی (تیسیر الکریم الرحمن)",
+      "by": "عبدالرحمن بن ناصر السعدی، ترجمهٔ فارسی",
+      "approxMb": 9.9
+    }
+  ]
+}

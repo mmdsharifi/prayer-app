@@ -18,11 +18,15 @@ class TabScaffold extends StatelessWidget {
   /// Shows a back chevron that pops the current route.
   final bool showBack;
 
+  /// Buttons at the end of the title row.
+  final List<Widget> actions;
+
   const TabScaffold({
     super.key,
     required this.title,
     required this.child,
     this.showBack = false,
+    this.actions = const [],
   });
 
   @override
@@ -85,6 +89,7 @@ class TabScaffold extends StatelessWidget {
                               style: AppText.headline.c(c.textPrimary),
                             ),
                           ),
+                          ...actions,
                         ],
                       ),
                     ),

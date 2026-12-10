@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Downloaded inputs for tool/build_quran_assets.py (re-downloadable, see its docstring)
+tool/sources/

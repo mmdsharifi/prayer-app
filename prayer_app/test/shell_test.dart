@@ -12,6 +12,8 @@ import 'package:prayer_app/ui/settings/settings_page.dart';
 import 'package:prayer_app/ui/shell/app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/quran_fakes.dart';
+
 /// Stand-in Home body: a long list wired to the shell like the dashboard.
 class _FakeHome extends StatefulWidget {
   const _FakeHome();
@@ -51,7 +53,7 @@ Future<void> _pumpShell(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  final session = AppSession();
+  final session = AppSession(quranRepository: fakeQuranRepository());
   addTearDown(session.dispose);
   _router = buildAppRouter(
     initialLocation: location,

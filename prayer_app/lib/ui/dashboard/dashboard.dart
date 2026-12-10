@@ -9,6 +9,7 @@ import '../../core/moments/moment_engine.dart';
 import '../../core/prayer_cities.dart';
 import '../../core/prayer_data.dart';
 import '../../core/prayer_schedule.dart';
+import '../../core/quran/quran.dart' show AyahRef;
 import '../../core/theme_resolution.dart';
 import '../../data/islamic_data_repository.dart';
 import '../../data/kv_store.dart';
@@ -60,10 +61,18 @@ class Dashboard extends StatefulWidget {
   /// Where "hide for today" is kept (MOM-33); in memory when null.
   final KeyValueStore? store;
 
+  /// *Continue reading* (QRN-04), shown after the Moment carousel (HOME-01).
+  final Widget? continueReading;
+
+  /// Opens the Quran reader at an ayah (HOME-02).
+  final ValueChanged<AyahRef>? onOpenAyah;
+
   const Dashboard({
     super.key,
     required this.data,
     required this.now,
+    this.continueReading,
+    this.onOpenAyah,
     this.onRefresh,
     this.initialThemeMode,
     this.onThemeChanged,
@@ -423,7 +432,12 @@ class _DashboardState extends State<Dashboard> {
     );
     final hadithCard = HadithCard(data: widget.data, now: widget.now, isDark: isDark);
     final sunanCard = SunanCard(sunan: schedule.sunan, isDark: isDark);
-    final quranCard = QuranJuzCard(data: widget.data, now: widget.now, isDark: isDark);
+    final quranCard = QuranJuzCard(
+      data: widget.data,
+      now: widget.now,
+      isDark: isDark,
+      onOpenAyah: widget.onOpenAyah,
+    );
 
     return Theme(
       data: AppTheme.build(isDark: isDark),
@@ -469,6 +483,10 @@ class _DashboardState extends State<Dashboard> {
                       if (widget.data.moments.isNotEmpty) ...[
                         const SizedBox(height: Space.cardGap),
                         StaggerItem(index: 2, child: momentCarousel),
+                      ],
+                      if (widget.continueReading != null) ...[
+                        const SizedBox(height: Space.cardGap),
+                        StaggerItem(index: 2, child: widget.continueReading!),
                       ],
                       const SizedBox(height: Space.cardGap),
                       StaggerItem(index: 3, child: metricsBar),

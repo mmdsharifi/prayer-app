@@ -8,8 +8,12 @@ import '../core/prayer_data.dart';
 import '../core/prayer_schedule.dart';
 import '../core/theme_resolution.dart';
 import '../data/islamic_data_repository.dart';
+import '../data/audio_engine.dart';
 import '../data/kv_store.dart';
+import '../data/quran_repository.dart';
 import '../platform/desktop_integration.dart';
+import 'quran_session.dart';
+import 'recitation_session.dart';
 
 /// App-wide state shared by every tab: content, settings, the chosen city
 /// and its prayer table. Lives above the router so tabs never reload it.
@@ -24,9 +28,13 @@ class AppSession extends ChangeNotifier {
     IslamicDataRepository? repository,
     SettingsController? settings,
     KeyValueStore? store,
+    QuranRepository? quranRepository,
+    AudioEngine Function()? audioEngine,
   }) : repository = repository ?? HttpIslamicDataRepository(),
        settings = settings ?? SettingsController(),
-       _store = store {
+       _store = store,
+       _quranRepository = quranRepository,
+       _audioEngine = audioEngine ?? JustAudioEngine.new {
     this.settings.addListener(_onSettingsChanged);
   }
 
@@ -35,6 +43,22 @@ class AppSession extends ChangeNotifier {
   /// Small persistent data (hidden moments, later bookmarks); opened on load.
   KeyValueStore? _store;
   KeyValueStore? get store => _store;
+
+  final QuranRepository? _quranRepository;
+  final AudioEngine Function() _audioEngine;
+
+  /// Quran text, packs and reading position; loads on first use (not at
+  /// startup, spec 000 §12.2).
+  late final QuranSession quran = QuranSession(
+    repository: _quranRepository ?? AssetQuranRepository(),
+    store: () async => _store ??= await _openStore(),
+  );
+
+  /// Recitation playback; the audio player is created on first play.
+  late final RecitationSession recitation = RecitationSession(
+    engine: _audioEngine,
+    store: () async => _store ??= await _openStore(),
+  );
 
   /// Bundled content as loaded; [data] is it with the chosen city's table and
   /// the user's adjustments applied.
@@ -161,6 +185,8 @@ class AppSession extends ChangeNotifier {
     _timer?.cancel();
     settings.removeListener(_onSettingsChanged);
     settings.dispose();
+    quran.dispose();
+    recitation.dispose();
     super.dispose();
   }
 }

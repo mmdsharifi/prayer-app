@@ -45,9 +45,10 @@ abstract final class AppText {
   /// Arabic scripture (Quran, hadith).
   static const scripture = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.9);
 
-  /// Quran Arabic at the user's size [scale] (clamped 0.8–1.6). Family is
-  /// set once the Quran font ships (spec 000 §7.2).
+  /// Quran Arabic (Amiri Quran) at the user's size [scale], clamped 0.8–1.6
+  /// (spec 000 §7.2).
   static TextStyle quran(double scale) => TextStyle(
+    fontFamily: 'AmiriQuran',
     fontSize: 22 * scale.clamp(0.8, 1.6),
     fontWeight: FontWeight.w400,
     height: 2.1,

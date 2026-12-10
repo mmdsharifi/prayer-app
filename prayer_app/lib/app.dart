@@ -42,6 +42,7 @@ class _PrayerAppState extends State<PrayerApp> {
       theme: AppTheme.build(isDark: false),
       darkTheme: AppTheme.build(isDark: true),
       routerConfig: _router,
+      builder: appDirectionBuilder,
     ),
   );
 }

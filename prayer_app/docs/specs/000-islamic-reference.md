@@ -242,50 +242,76 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
 
 ### 5.2 Quran (QRN)
 **Reading**
-- **QRN-01** Index with three segments: **Surah** (114, with Persian name, Arabic name, ayah count
-  and Makki/Madani) · **Juz** (30) · **Page** (604). It has search by name or number (Persian/Arabic
-  letter-variant aware, reusing `normalizePersian`).
-- **QRN-02** Reader modes: **Verses** (ayah cards: Arabic + optional Persian translation +
+- **QRN-01** Index: the 114 surahs (Persian name, Arabic name, ayah count, Makki/Madani) under
+  one search field (no segments), grouped under 30 sticky juz headers (each surah under the juz it
+  starts in; a juz header shows where the juz starts and opens the reader with that ayah at the
+  top). The search finds a surah by name or number, a juz («جزء ۳»), a
+  page («صفحه ۲۵»), an ayah address («۲:۲۵۵») and ayahs by their words in the Arabic text
+  (harakat and Uthmani marks ignored) or the chosen translation; a bare number lists the surah,
+  juz and page with that number. Letter variants (ي/ی, ك/ک, أ/ا, ة/ه) are folded. Ayah hits show
+  the first 50 and the total. Translations and tafsirs are reached from a «ترجمه و تفسیر» link in the header (opposite
+  the title) and from the Aa sheet.
+- **QRN-02** (M2: Verses mode, continuous across surahs; Mushaf mode later.) Reader modes: **Verses** (ayah cards: Arabic + optional Persian translation +
   optional tafsir, expandable) and **Mushaf** (page-by-page Madani layout, swipe or arrows, with
   the page number shown).
 - **QRN-03** An **Aa** sheet controls Arabic size (5 steps), translation on/off, tafsir on/off and
   the reciter. Changes apply live and are remembered.
 - **QRN-04** Reading position (surah:ayah or page) is saved on every scroll settle and offered as
   *Continue reading* on Home and in the Quran index.
-- **QRN-05** Long-press (mobile) or right-click (desktop) on an ayah opens a sheet: Play from here,
+- **QRN-05** (M2: Play from here, Copy and Tafsir; Bookmark and Share arrive with BMK and SHR.) Long-press (mobile) or right-click (desktop) on an ayah opens a sheet: Play from here,
   Bookmark, Copy, Share, Tafsir.
 - **QRN-06** Arabic uses a Quran font (§7.2) with line height ≥ 2.0 and correct ayah-end markers
   (۝ with Arabic-Indic digits).
-- **QRN-07** Offline: once a surah is read it stays readable offline. Surah metadata (names,
+- **QRN-07** Offline: the Arabic text is bundled, and a downloaded translation or tafsir stays readable offline (D-13). Surah metadata (names,
   counts) is bundled and never needs the network.
 
 **Listening**
-- **QRN-10** Reciters: the 5 from the HTML, played from everyayah per-ayah folders
-  (`Ayman_Sowaid_64kbps`, `Yasser_Ad-Dussary_128kbps`, `Alafasy_128kbps`, `Ghamadi_40kbps`,
-  `Abu_Bakr_Ash-Shaatree_128kbps`). The URL is `https://everyayah.com/data/{folder}/{SSS}{AAA}.mp3`.
-  A reachability test with a recorded HEAD fixture runs per folder.
-- **QRN-11** Play from any ayah. Playback is ayah-by-ayah, the current ayah is highlighted and
-  auto-scrolled into view (only when the user hasn't scrolled away in the last 3 s).
-- **QRN-12** A mini-player docks above the nav bar on every tab. Tapping it opens the full player
-  sheet: play/pause, previous/next ayah, ±10 s, speed (0.75/1/1.25/1.5), repeat ayah (1/3/5/∞),
-  repeat range, and the reciter.
+- **QRN-10** Reciters (owner's choice, D-14), learners first: Ayman Rushdi Suwaid
+  (`Ayman_Sowaid_64kbps`), al-Minshawi's teaching mushaf with children repeating (mp3quran
+  `muhammad-minshawi/r3`, whole surahs), al-Husary (`Husary_128kbps`), al-Minshawi murattal
+  (`Minshawy_Murattal_128kbps`), Ibrahim al-Akhdar (`Ibrahim_Akhdar_64kbps`) and Alafasy
+  (`Alafasy_128kbps`). Per-ayah URLs are `https://everyayah.com/data/{folder}/{SSS}{AAA}.mp3`;
+  whole-surah URLs are `{folder}/{SSS}.mp3`. A per-ayah surah opens with the bismillah (`001001`),
+  except surahs 1 and 9. Slow and teaching reciters carry an «آموزشی» badge.
+- **QRN-11** Play from any ayah: the header button (from the top ayah), the play button at the start of each ayah
+  or the ayah sheet; tapping the ayah playing pauses it. Tapping a surah's header card plays
+  that surah alone (bismillah to its last ayah, then stops). Per-ayah playback highlights the
+  current ayah and scrolls it into view, except within 3 s of the user scrolling. Whole-surah
+  reciters play surah after surah without highlighting.
+- **QRN-12** (M2: the player docks under the reader and stops when the reader closes; on every tab
+  later.) The player shows the surah and ayah on a full-width first row (with the reciter,
+  and the speed and repeat when set), then previous/next ayah and play/pause. Its *more* sheet (⋯)
+  sets the reciter, speed (0.5/0.75/1/1.25), repeat each ayah (1/3/5/10)
+  and *pause to repeat*: after each ayah, silence as long as the ayah, to recite it back.
+  Settings are kept (`quran.audio`).
 - **QRN-13** Background audio and lock-screen controls on iOS and Android (`audio_service`), media
   keys on desktop, and the Media Session API on web.
-- **QRN-14** Network errors show inline retry. They never crash the reader or block reading.
+- **QRN-14** Network errors show inline retry (the player's message; play retries). They never
+  crash the reader or block reading.
 
 ### 5.3 Quran data (QDATA)
 - **QDATA-01** All network access goes through `QuranRepository` (an abstract interface). Tests
   use `FakeQuranRepository` loaded from recorded JSON fixtures in `test/fixtures/quran/`. **Tests
   never hit the network.**
-- **QDATA-02** **Text is bundled** (Tanzil Uthmani + one Persian translation, Appendix A), so
-  reading never needs the network. **Audio streams** from everyayah per-ayah files (the same
-  folders the HTML uses, with no auth). Quran.com / Quran Foundation is an *optional* adapter for
-  extras (word-by-word, chapter timings) behind the same interface. Adapters map to our models
-  (`Surah`, `Ayah`, `Word`, `AudioSegment`).
-- **QDATA-03** Responses are cached (memory → persistent store) by key `{source}:{kind}:{id}`, with
+- **QDATA-02** **Only the Arabic text is bundled** (Tanzil Uthmani, unmodified, with its
+  copyright block; plus surah, juz, page and sajda metadata, Appendix A), so the Quran always
+  opens offline. **Translations and tafsirs are packs the user downloads** (QDATA-05, D-13).
+  **Audio streams** from everyayah per-ayah files (the same folders the HTML uses, with no auth).
+  Quran.com / Quran Foundation is an *optional* adapter for extras (word-by-word, chapter
+  timings) behind the same interface. Adapters map to our models.
+- **QDATA-03** (M2: a downloaded pack is stored whole, versioned by the publisher's version where it reports one.) Responses are cached (memory → persistent store) by key `{source}:{kind}:{id}`, with
   a version so a cache format change invalidates cleanly.
 - **QDATA-04** A contract test checks that each adapter handles the recorded fixture and fails
   loudly on a missing required field.
+- **QDATA-05** Packs download on demand from the QuranEnc API (`/api/v1/translation/sura/{key}/{s}`,
+  CORS-open, so no server of ours), with progress and cancel. A pack is stored only when all 114
+  surahs arrived, in a large-blob store (Cache API on web, files on native; not localStorage,
+  whose ~5 MB cap is smaller than As-Saadi). It can be deleted. The first pack of a kind becomes
+  the selected one.
+- **QDATA-06** The catalog (`assets/quran/packs.json`) lists each pack with its title, publisher
+  and approximate size, shown before download. Pack text is shown unmodified with its publisher
+  and QuranEnc.com credited (QuranEnc terms). Every pack is from an Ahl al-Sunnah wal-Jama'ah
+  publisher (D-6).
 
 ### 5.4 Dhikr (DHK)
 - **DHK-01** The top of the tab is "Now" (the Moment engine's dhikr picks). Below it, a grid of
@@ -737,16 +763,18 @@ earlier foundation.
 | # | Question | Options | My recommendation |
 |---|---|---|---|
 | **D-1** | Muhasaba scoring. The HTML assigns numeric "points" (e.g. backbiting −500, a Quran page ≈ 5,348) that aren't from a textual source. | (a) keep the points (b) counts only, no score (c) points hidden, optional | **(b) counts only.** Show what was done and when, without numbers implying divine accounting. The HTML itself says the tool is "not a substitute for divine reckoning". |
-| **D-2** | Quran text source. | (a) Quran Foundation API (needs OAuth + a proxy server for web, 7-day cache limit) (b) bundle Tanzil text (CC BY 3.0, attribution, unmodified) | **(b) bundle Tanzil** (~1.5 MB gz with translation), stream only the audio. This gives offline reading, no server and no secret. |
+| **D-2** | Quran text source. | (a) Quran Foundation API (needs OAuth + a proxy server for web, 7-day cache limit) (b) bundle Tanzil text (CC BY 3.0, attribution, unmodified) | **(b) bundle Tanzil**, Arabic only (1.36 MB JSON, ~280 KB gzipped on the wire, loaded when the Quran is first opened), stream only the audio. This gives offline reading, no server and no secret. Translations are downloaded (D-13). |
 | **D-3** | State management. | keep ChangeNotifier / adopt Riverpod | **Keep ChangeNotifier** until a real pain appears. Less to learn and test. |
 | **D-4** | Snow. There is no specific sunnah dhikr for snow. | (a) show the rain du'a when snow brings precipitation (b) show a general dhikr with a note (c) nothing | **(b)** with an honest note. Don't attribute text that isn't narrated for snow. |
-| **D-5** | Persian translation for the Quran. | Fooladvand / Ansarian / Makarem / Taji Kal Dari… | Pick one whose licence allows bundling (Tanzil's translation terms are stricter than its Quran text: verify). Show the translator's name. |
-| **D-6** | Tafsir. The HTML uses Arabic *al-Muyassar*. | Muyassar (Arabic) / a Persian tafsir if available | Muyassar first. Add Persian only from a verifiable source. |
+| **D-5** | Persian translation for the Quran. | Fooladvand / Ansarian / Makarem / Taji Kal Dari (Tanzil: non-commercial only) / QUL (licence unconfirmed) / QuranEnc | **QuranEnc `persian_ih`** (Rowwad Translation Center, v1.1.3), offered as the default download. QuranEnc allows re-publishing unmodified with the publisher and version credited. Kurdish Sorani `kurdish_bamoki` is offered too. |
+| **D-6** | Tafsir. The HTML uses Arabic *al-Muyassar*. Must follow Ahl al-Sunnah wal-Jama'ah (owner's decision, 2026-12-10); Kurdish is welcome. | Muyassar (Arabic) / QuranEnc al-Mukhtasar (Persian, Kurdish) / As-Saadi (Persian) | **al-Mukhtasar** (Tafsir Center for Quranic Studies) in Persian (default) and Kurdish Sorani, and **As-Saadi** in Persian as the detailed option, all from QuranEnc. QuranEnc reports no version for tafsirs, so the download date is shown. As-Saadi explains some ayahs together; the reader says so on those ayahs. |
 | **D-8** | Hadith storage engine. | (a) Cache API / files + in-memory index (b) drift + SQLite FTS5 (adds ~1 MB wasm; FTS5 in the prebuilt wasm unverified) | **(a)** for 2,453 items. Revisit (b) past ~20k items. |
 | **D-9** | Persian translations of adhkar. The current file looks machine-translated (e.g. «ما را نجات داد… بعد از اینکه او ما را کشت» for «أحيانا بعد ما أماتنا»). | (a) reviewed source (b) keep until replaced | **(a)** Replace with a reviewed Persian Hisn al-Muslim before M8. Until then, hide translations that fail review. |
 | **D-10** | Habit "streaks". | classic streaks / consistency % + grace day | **Consistency + grace day** (HAB-06), in the spirit of «أدومها وإن قلّ». |
 | **D-11** | Adhkar audio. No licensed per-item source exists (Appendix B). | permission for an existing set / our own recording / text-only first | **Text-only play-all first** (AZP-08), and seek permission for the Al-Duraihim set in parallel. |
 | **D-12** | Weak (da'if) adhkar and du'as. | hide / show labelled / show | **Hidden by default, labelled when shown** (MOM-27). |
+| **D-14** | Recitation audio. | stream per ayah (EveryAyah) / whole surahs (mp3quran) / bundle | **Stream**, per ayah where available (highlight, repeat). The children's teaching mushaf exists only as whole surahs without ayah timings, so it plays by surah (owner's choice, 2026-12-10). Offline surah downloads later. |
+| **D-13** | What ships with the app. | bundle text + translation + tafsir / bundle Arabic only, download the rest | **Arabic only** (owner's decision, 2026-12-10). Translations and tafsirs are optional downloads from QuranEnc (QDATA-05), which keeps the install small and the packs current. |
 | **D-7** | Muhasaba day boundary. | midnight / maghrib | Midnight by default, maghrib as an option (MHS-06). |
 
 ---
@@ -889,29 +917,39 @@ Researched 2026-12-10. Items marked ⚠ are unverified and must be confirmed in 
     resolve it from `/resources/translations` by `language_name`, never hard-code it.
 
 ### A.2 Bundled text (chosen default, D-2)
-- **Tanzil Uthmani** text: ⚠ CC BY 3.0 (credit + link to tanzil.net, text unmodified), per
-  [tanzil.net/docs/text_license](https://tanzil.net/docs/text_license).
-- **Asset format:** `assets/quran/quran-uthmani.json.gz` plus `assets/quran/meta.json` (surah
-  names in Persian and Arabic, ayah counts, juz and page starts), generated by
-  `tool/build_quran_assets.py`.
-- **Data tests:** 114 surahs, 6,236 ayahs, 604 pages, 30 juz, and the bismillah handled for
-  surahs 1 and 9.
+- **Tanzil Uthmani 1.1** text: CC BY 3.0 (credit + link to tanzil.net, text unmodified, keep
+  the copyright block), per [tanzil.net/docs/text_license](https://tanzil.net/docs/text_license).
+  Tanzil's *translations* are non-commercial only, so none is used.
+- **Asset format:** `assets/quran/quran.json` (`suras`: ayah texts; `bismillah`: each surah's
+  own line, since 95 and 97 carry a shadda variant; `copyright`) and `assets/quran/meta.json`
+  (surah names in Arabic, Persian and transliteration, ayah counts, Makki/Madani, juz and page
+  starts, sajdas), generated by `tool/build_quran_assets.py` from the Tanzil XML. Plain JSON,
+  not gzip: the web server compresses it, and Dart on web has no gzip decoder.
+- **Data tests:** 114 surahs, 6,236 ayahs, 604 pages, 30 juz, 15 sajdas, the bismillah handled
+  for surahs 1 and 9, and the text equal to the Tanzil source.
+- **Downloadable packs (D-13):** QuranEnc.com (King Fahd Complex / Rowwad). Terms: no
+  modification, credit the publisher and QuranEnc, mention the version, keep updating to the
+  latest version, no inappropriate ads. Packs: `persian_ih`, `kurdish_bamoki`,
+  `persian_mokhtasar`, `kurdish_mokhtasar`, `persian_saadi`.
 
 ### A.3 Audio
-- **Per-ayah audio:** everyayah.com `data/{folder}/{SSS}{AAA}.mp3`, for the 5 HTML reciters
-  (QRN-10). No auth.
-- **Whole-surah audio:** mp3quran servers (`server8.mp3quran.net/afs/{SSS}.mp3`, …).
+- **Per-ayah audio:** everyayah.com `data/{folder}/{SSS}{AAA}.mp3` for five reciters (QRN-10).
+  No auth; CORS open and byte ranges served (checked 2026-12-10). EveryAyah's
+  `Husary_Muallim_128kbps` per-ayah files hold Husary alone (no repetition), so it isn't listed.
+- **Whole-surah audio:** mp3quran `cdn.mp3quran.net/audio/muhammad-minshawi/r3/{SSS}.mp3`, the
+  teaching mushaf with children repeating. mp3quran publishes ayah timings only for Minshawi's
+  plain murattal (`/api/v3/ayat_timing`), not this edition.
 - **Highlighting:** per-ayah files make ayah highlighting exact without timing data.
 
 ### A.4 Fonts
-- **Amiri Quran:** SIL OFL. Bundle freely. This is the default.
+- **Amiri Quran:** SIL OFL. Bundled as `assets/fonts/AmiriQuran.ttf` (1.003, 137 KB) with its licence. This is the default.
 - **KFGQPC Uthmanic Script Hafs:** licence conflicting across sources, so treat it as
   restrictive.
 - **QPC V1/V2 per-page glyph fonts:** licence "not yet confirmed"
   ([QUL](https://qul.tarteel.ai/resources/font/249)). Out of scope until licensed.
 
 ### A.5 Attribution screen
-Me → About lists Tanzil (text), the translator, everyayah and mp3quran (audio), Quran Foundation
+Me → About lists Tanzil (text), each pack's publisher and QuranEnc.com (M2: listed on the Quran packs page), everyayah and mp3quran (audio), Quran Foundation
 (if its adapter is used), and HadeethEnc.com (the source of 2,275 of the 2,453 hadiths, per their `link` field; ⚠ check
 HadeethEnc's reuse terms before shipping M4).
 

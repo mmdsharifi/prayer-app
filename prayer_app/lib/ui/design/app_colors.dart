@@ -36,6 +36,13 @@ class AppColors extends ThemeExtension<AppColors> {
   // Scene scrim (sits between the landscape and content)
   final Color scrim;
 
+  /// Rows of long lists drawn over the sky (Quran index): [scrim] @ 86%,
+  /// readable on any scene without a blur per row (§12.2).
+  Color get listSurface => scrim.withValues(alpha: 0.86);
+
+  /// Sticky section headers: nearly opaque so rows can pass beneath.
+  Color get stickySurface => scrim.withValues(alpha: 0.97);
+
   /// Background of the playing or targeted ayah: [accent] @ 14%.
   Color get ayahHighlight => accent.withValues(alpha: 0.14);
 
@@ -117,11 +124,11 @@ class AppColors extends ThemeExtension<AppColors> {
   static AppColors of(bool isDark) => isDark ? dark : light;
 
   LinearGradient get glassGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        stops: const [0.0, 0.48, 1.0],
-        colors: [glassTop, glassMid, glassBottom],
-      );
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: const [0.0, 0.48, 1.0],
+    colors: [glassTop, glassMid, glassBottom],
+  );
 
   @override
   AppColors copyWith() => this;
@@ -159,5 +166,6 @@ class AppColors extends ThemeExtension<AppColors> {
 
 extension AppColorsContext on BuildContext {
   /// Semantic colours from the nearest [Theme]; falls back to dark.
-  AppColors get colors => Theme.of(this).extension<AppColors>() ?? AppColors.dark;
+  AppColors get colors =>
+      Theme.of(this).extension<AppColors>() ?? AppColors.dark;
 }

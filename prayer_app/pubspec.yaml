@@ -36,6 +36,9 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.5
   go_router: ^17.5.0
+  web: ^1.1.1
+  path_provider: ^2.1.6
+  just_audio: ^0.10.6
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +72,7 @@ flutter:
     - assets/schedule.json
     - assets/quran_juz.json
     - assets/moments.json
+    - assets/quran/
     - assets/alamal/
 
   fonts:
@@ -81,6 +85,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Estedad-Bold.ttf
           weight: 700
+    # Quran text (SIL OFL 1.1, see assets/fonts/AmiriQuran-OFL.txt).
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

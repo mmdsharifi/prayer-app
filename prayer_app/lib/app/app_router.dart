@@ -5,6 +5,9 @@ import '../features/dhikr/dhikr_tab.dart';
 import '../features/hadith/hadith_tab.dart';
 import '../features/home/home_tab.dart';
 import '../features/me/me_tab.dart';
+import '../core/quran/quran.dart';
+import '../features/quran/quran_packs_page.dart';
+import '../features/quran/quran_reader.dart';
 import '../features/quran/quran_tab.dart';
 import '../ui/design/design_system.dart';
 import '../ui/shell/app_shell.dart';
@@ -32,7 +35,55 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/quran', builder: (_, _) => const QuranTab()),
+              GoRoute(
+                path: '/quran',
+                builder: (_, _) => const QuranTab(),
+                // The reader and packs cover the shell (full-screen reading;
+                // the Home ayah can fly into the reader, HOME-02).
+                routes: [
+                  GoRoute(
+                    path: 'packs',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) =>
+                        _pushPage(state, const QuranPacksPage()),
+                  ),
+                  GoRoute(
+                    path: 'surah/:s',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      QuranReaderPage(start: AyahRef(_int(state, 's'), 1)),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'page/:p',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      QuranReaderPage(page: _int(state, 'p')),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'juz/:j',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      QuranReaderPage(juz: _int(state, 'j')),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':s/:a',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      QuranReaderPage(
+                        start: AyahRef(_int(state, 's'), _int(state, 'a')),
+                        focus: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -65,6 +116,40 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
     ],
   );
 }
+
+/// Right-to-left for every route, including pages, sheets and dialogs on
+/// the root navigator (the shell sets it only for the tabs). The app's
+/// `MaterialApp.router` builder; I18N (M10) replaces it with the locale's
+/// direction.
+Widget appDirectionBuilder(BuildContext context, Widget? child) =>
+    Directionality(textDirection: TextDirection.rtl, child: child!);
+
+int _int(GoRouterState state, String name) =>
+    int.tryParse(state.pathParameters[name] ?? '') ?? 1;
+
+/// An opaque pushed page with the shared-axis motion (§6).
+Page<void> _pushPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      transitionDuration: Motion.sharedAxisX.duration,
+      reverseTransitionDuration: Motion.sharedAxisX.duration,
+      child: child,
+      transitionsBuilder: (context, animation, _, child) {
+        final p = Motion.of(context, Motion.sharedAxisX);
+        final curved = CurvedAnimation(parent: animation, curve: p.curve);
+        if (p.isCrossFade) return FadeTransition(opacity: curved, child: child);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(-0.08, 0), // RTL: forward comes from the left
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
 
 /// A see-through page (the sky stays visible) with the push/pop motion.
 Page<void> _overlayPage(GoRouterState state, Widget child) =>

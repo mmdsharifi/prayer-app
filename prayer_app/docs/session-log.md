@@ -2,6 +2,33 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-10 — M2 Quran reading
+- Only the Arabic ships (D-13): `assets/quran/quran.json` + `meta.json` from Tanzil via
+  `tool/build_quran_assets.py` (inputs in `tool/sources/`, git-ignored). Font: Amiri Quran.
+- Translations and tafsirs are packs (`assets/quran/packs.json`) downloaded from the QuranEnc
+  API, 4 surahs at a time, stored whole in `BlobStore` (Cache API on web, files on native).
+  All Sunni publishers (D-5, D-6): `persian_ih`, `kurdish_bamoki`, Mukhtasar fa/ckb, Saadi fa.
+- `QuranSession` (on `AppSession.quran`): `loadLight()` for Home (meta, prefs, position),
+  `load()` adds the 1.4 MB text. Reader routes sit on the root navigator so the Home ayah
+  flies in (Hero); `appDirectionBuilder` makes every root route RTL.
+- Reader: continuous list with a centre sliver (scrolls both ways from the target); the
+  position is measured after layout on scroll end.
+- Tests: `test/helpers/quran_fakes.dart` (MockClient over recorded fixtures, memory stores).
+  Real file I/O, `compute` and `runAsync` asset loads hang in widget tests: decode assets with
+  `bundle.load` + `utf8.decode`, and wait on setup by alternating `runAsync` and `pump`.
+- The local server has no SPA fallback; deep links work as `#/quran/2/255`.
+- Index: one search (surah, «جزء ۳», «صفحه ۲۵», «۲:۲۵۵», words in the Arabic or translation via
+  `core/quran/quran_search.dart`, folded lazily), surahs grouped under sticky juz headers
+  (`SliverMainAxisGroup` + pinned `SliverPersistentHeader`; the header child must fill its full
+  extent or the sliver geometry asserts).
+- Recitation (D-14): `core/quran/recitation.dart` (reciters, URLs, `RecitationPlan`),
+  `app/recitation_session.dart` over `data/audio_engine.dart` (`just_audio`; tests use
+  `test/helpers/fake_audio.dart`). EveryAyah per ayah; Minshawi's children edition is whole
+  surahs from mp3quran (no ayah timings exist for it). EveryAyah's Husary Muallim is plain Husary.
+- Not done: Mushaf mode (QRN-02), Bookmark/Share in the ayah sheet (QRN-05), pack update
+  check (QuranEnc term: keep to the latest version), background/lock-screen audio (QRN-13),
+  player on every tab, offline surah audio.
+
 ## 2026-12-10 — M1 Moment engine
 - `lib/core/moments/`: pure engine (`recommend`, `nextMomentChange`) over rules in
   `assets/moments.json`. A rule's `when` is a list of alternatives: prayer windows

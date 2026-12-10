@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../core/prayer_schedule.dart' show jalaliToday, faDigits;
+import '../../../core/quran/quran.dart' show AyahRef;
+import '../../quran/quran_widgets.dart' show ayahHeroTag;
 import '../../design/design_system.dart';
 import '../../widgets/glass_card.dart';
 
@@ -9,11 +11,15 @@ class QuranJuzCard extends StatefulWidget {
   final DateTime now;
   final bool isDark;
 
+  /// Opens the reader at the shown ayah (HOME-02); its text flies there.
+  final ValueChanged<AyahRef>? onOpenAyah;
+
   const QuranJuzCard({
     super.key,
     required this.data,
     required this.now,
     this.isDark = true,
+    this.onOpenAyah,
   });
 
   @override
@@ -23,6 +29,30 @@ class QuranJuzCard extends StatefulWidget {
 class _QuranJuzCardState extends State<QuranJuzCard> {
   int _ayahIndex = 0;
   bool _isForward = true;
+
+  static AyahRef? _ref(dynamic ayah) {
+    final r = ayah is Map ? ayah['ref'] : null;
+    return r is List && r.length == 2 ? AyahRef(r[0] as int, r[1] as int) : null;
+  }
+
+  Widget _openable(dynamic ayah, Widget text) {
+    final ref = _ref(ayah);
+    final open = widget.onOpenAyah;
+    if (ref == null || open == null) return text;
+    return Semantics(
+      button: true,
+      label: 'باز کردن در قرآن',
+      child: GestureDetector(
+        key: const ValueKey('dailyAyah'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => open(ref),
+        child: Hero(
+          tag: ayahHeroTag(ref),
+          child: Material(type: MaterialType.transparency, child: text),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,13 +126,16 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Arabic text
-                  SizedBox(
-                    width: double.infinity,
-                    child: Text(
-                      currentAyah?['ar'] ?? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                      style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
-                      textAlign: TextAlign.center,
+                  // Arabic text; tapping it opens the reader (HOME-02).
+                  _openable(
+                    currentAyah,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        currentAyah?['ar'] ?? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                        style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
 
