@@ -674,6 +674,103 @@ void main() {
       expect(find.textContaining('به وقت ایران منتشر شده'), findsOneWidget);
     });
 
+    testWidgets('time zone row shows Iran by default, with no warning', (
+      tester,
+    ) async {
+      await pumpPage(tester, width: 375);
+      final row = find.byKey(const ValueKey('timeZoneRow'));
+      expect(
+        find.descendant(of: row, matching: find.text('وقت ایران')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('UTC+3:30')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('به وقت ایران منتشر شده'), findsNothing);
+      expect(find.text('منطقه زمانی'), findsOneWidget, reason: 'no duplicate');
+    });
+
+    for (final width in [340.0, 900.0]) {
+      testWidgets('picking a time zone from the sheet saves it (${width}px)', (
+        tester,
+      ) async {
+        final c = await pumpPage(tester, width: width);
+        await tester.tap(find.byKey(const ValueKey('timeZoneRow')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('پیشنهادی'), findsOneWidget);
+        expect(find.text('سایر مناطق'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('tz-$iranUtcOffsetMinutes')),
+          findsOneWidget,
+        );
+
+        final dubai = find.byKey(const ValueKey('tz-240'));
+        await tester.scrollUntilVisible(
+          dubai,
+          100,
+          scrollable: find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(
+          find.descendant(of: dubai, matching: find.text('دبی، باکو، ایروان')),
+          findsOneWidget,
+        );
+        await tester.tap(dubai);
+        await tester.pumpAndSettle();
+
+        expect(c.value.utcOffsetMinutes, 240);
+        final row = find.byKey(const ValueKey('timeZoneRow'));
+        expect(
+          find.descendant(of: row, matching: find.text('دبی، باکو، ایروان')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('به وقت ایران منتشر شده'), findsOneWidget);
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(SettingsController.prefsKey),
+          contains('"utcOffsetMinutes":240'),
+        );
+      });
+    }
+
+    testWidgets('"device" can be chosen and is not confused with dismiss', (
+      tester,
+    ) async {
+      final c = await pumpPage(tester, width: 375);
+      await tester.tap(find.byKey(const ValueKey('timeZoneRow')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tz-device')));
+      await tester.pumpAndSettle();
+      expect(c.value.utcOffsetMinutes, isNull);
+      expect(find.text('مطابق دستگاه'), findsOneWidget);
+
+      // Dismissing keeps the current choice.
+      await tester.tap(find.byKey(const ValueKey('timeZoneRow')));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(c.value.utcOffsetMinutes, isNull);
+    });
+
+    testWidgets('adjustment rows stay on one line on mobile', (tester) async {
+      await pumpPage(tester, width: 375);
+      final label = tester.getCenter(find.text('اذان صبح'));
+      final plus = tester.getCenter(find.byKey(const ValueKey('adj-fajr-plus')));
+      expect((label.dy - plus.dy).abs(), lessThan(8));
+    });
+
+    test('timeZoneTitle names every offering', () {
+      expect(timeZoneTitle(null), 'مطابق دستگاه');
+      expect(timeZoneTitle(iranUtcOffsetMinutes), 'وقت ایران');
+      for (final o in timeZoneOffsets) {
+        expect(timeZonePlaces.containsKey(o), isTrue, reason: '$o');
+      }
+    });
+
     testWidgets('reset asks for confirmation, then restores defaults', (
       tester,
     ) async {

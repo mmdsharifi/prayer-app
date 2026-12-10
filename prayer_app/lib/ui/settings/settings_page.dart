@@ -297,6 +297,7 @@ class _SettingsBody extends StatelessWidget {
   }
 
   Widget _timeZonePicker(BuildContext context) {
+    final offset = s.utcOffsetMinutes;
     final now = AppClock.now();
     final clock = faDigits(
       '${now.hour}:${now.minute.toString().padLeft(2, '0')}',
@@ -304,41 +305,76 @@ class _SettingsBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _row(
-          context,
-          label: 'منطقه زمانی',
-          child: DropdownButton<int?>(
-            key: const ValueKey('timeZoneDropdown'),
-            value: s.utcOffsetMinutes,
-            isDense: true,
-            isExpanded: true,
-            underline: const SizedBox.shrink(),
-            style: AppText.body.c(c.textPrimary),
-            items: [
-              const DropdownMenuItem<int?>(
-                value: null,
-                child: Text('مطابق دستگاه'),
-              ),
-              for (final o in timeZoneOffsets)
-                DropdownMenuItem<int?>(
-                  value: o,
-                  child: Text(
-                    o == iranUtcOffsetMinutes
-                        ? 'ایران (${formatUtcOffset(o)})'
-                        : formatUtcOffset(o),
-                    textDirection: TextDirection.ltr,
-                  ),
-                ),
-            ],
-            onChanged: (v) => _update(s.copyWith(utcOffsetMinutes: () => v)),
+        _pickerRow(
+          key: const ValueKey('timeZoneRow'),
+          title: timeZoneTitle(offset),
+          subtitle: 'ساعت فعلی: $clock',
+          trailing: _OffsetTag(
+            offset ?? DateTime.now().timeZoneOffset.inMinutes,
+            isDark: isDark,
           ),
+          onTap: () async {
+            final picked = await showTimeZonePicker(
+              context,
+              selected: offset,
+              isDark: isDark,
+            );
+            if (picked != null) {
+              _update(s.copyWith(utcOffsetMinutes: () => picked.offset));
+            }
+          },
         ),
-        _hint('ساعت فعلی در این منطقه: $clock'),
-        if (s.utcOffsetMinutes != iranUtcOffsetMinutes)
+        if (offset != iranUtcOffsetMinutes)
           _hint(
             'جدول اوقات به وقت ایران منتشر شده؛ برای نمایش درست، وقت ایران را نگه دارید.',
           ),
       ],
+    );
+  }
+
+  /// Tappable inset row that opens a picker sheet.
+  Widget _pickerRow({
+    required Key key,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: key,
+        borderRadius: Radii.mdBr,
+        onTap: onTap,
+        child: Ink(
+          padding: Space.rowPadding,
+          decoration: BoxDecoration(
+            color: c.subtleFill,
+            borderRadius: Radii.mdBr,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppText.itemTitle.c(c.textPrimary)),
+                    const SizedBox(height: Space.xxs),
+                    Text(subtitle, style: AppText.caption.c(c.textMuted)),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                trailing,
+                const SizedBox(width: Space.sm),
+              ],
+              Text('تغییر', style: AppText.label.c(c.accent)),
+              const SizedBox(width: Space.xs),
+              Icon(CupertinoIcons.chevron_left, size: 14, color: c.accent),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -357,6 +393,7 @@ class _SettingsBody extends StatelessWidget {
     return _row(
       context,
       label: prayerLabels[key] ?? key,
+      stackOnNarrow: false,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -413,6 +450,7 @@ class _SettingsBody extends StatelessWidget {
     BuildContext context, {
     required String label,
     required Widget child,
+    bool stackOnNarrow = true,
   }) {
     final text = Text(label, style: AppText.body.c(c.textPrimary));
     return Padding(
@@ -420,7 +458,7 @@ class _SettingsBody extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Narrow screens: label above a full-width control.
-          if (constraints.maxWidth < 440) {
+          if (stackOnNarrow && constraints.maxWidth < 440) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -438,7 +476,7 @@ class _SettingsBody extends StatelessWidget {
               Expanded(child: text),
               const SizedBox(width: Space.sm),
               Flexible(
-                flex: 2,
+                flex: stackOnNarrow ? 2 : 0,
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: child,
@@ -487,27 +525,15 @@ Future<PrayerCity?> showCityPicker(
   required PrayerCityCatalog catalog,
   required int selectedId,
   required bool isDark,
-}) {
-  final c = AppColors.of(isDark);
-  return showModalBottomSheet<PrayerCity>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: c.scrim.withValues(alpha: 0.4),
-    builder: (_) => Theme(
-      data: AppTheme.build(isDark: isDark),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: _CityPickerSheet(
-          catalog: catalog,
-          selectedId: selectedId,
-          isDark: isDark,
-        ),
-      ),
-    ),
-  );
-}
+}) => _showPickerSheet<PrayerCity>(
+  context,
+  isDark: isDark,
+  child: _CityPickerSheet(
+    catalog: catalog,
+    selectedId: selectedId,
+    isDark: isDark,
+  ),
+);
 
 class _CityPickerSheet extends StatefulWidget {
   final PrayerCityCatalog catalog;
@@ -535,38 +561,10 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
         if (e.value.any(matches.contains))
           e.key: e.value.where(matches.contains).toList(),
     };
-    final height = MediaQuery.sizeOf(context).height * 0.78;
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 640, maxHeight: height),
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: LiquidGlassCard(
-            isDark: widget.isDark,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(Radii.xl),
-            ),
-            padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.divider,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.md),
-                Text('انتخاب شهر', style: AppText.title.c(c.textPrimary)),
+    return _PickerSheetFrame(
+      isDark: widget.isDark,
+      title: 'انتخاب شهر',
+      children: [
                 const SizedBox(height: Space.sm),
                 TextField(
                   key: const ValueKey('citySearch'),
@@ -623,11 +621,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
                           ],
                         ),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -666,6 +660,275 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shared bottom-sheet chrome for pickers: glass card, grab handle, title.
+class _PickerSheetFrame extends StatelessWidget {
+  final bool isDark;
+  final String title;
+  final List<Widget> children;
+  const _PickerSheetFrame({
+    required this.isDark,
+    required this.title,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    final height = MediaQuery.sizeOf(context).height * 0.78;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 640, maxHeight: height),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: LiquidGlassCard(
+            isDark: isDark,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(Radii.xl),
+            ),
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: c.divider,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                Text(title, style: AppText.title.c(c.textPrimary)),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<T?> _showPickerSheet<T>(
+  BuildContext context, {
+  required bool isDark,
+  required Widget child,
+}) {
+  final c = AppColors.of(isDark);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: c.scrim.withValues(alpha: 0.4),
+    builder: (_) => Theme(
+      data: AppTheme.build(isDark: isDark),
+      child: Directionality(textDirection: TextDirection.rtl, child: child),
+    ),
+  );
+}
+
+/// Well-known places per offset, so users can pick by name, not by number.
+const timeZonePlaces = <int, String>{
+  -600: 'هاوایی',
+  -480: 'لس‌آنجلس',
+  -420: 'دنور',
+  -360: 'شیکاگو، مکزیکوسیتی',
+  -300: 'نیویورک، تورنتو',
+  -240: 'هالیفاکس، کاراکاس',
+  -180: 'سائوپائولو، بوئنوس‌آیرس',
+  0: 'لندن، لیسبون',
+  60: 'برلین، پاریس، استکهلم',
+  120: 'قاهره، کی‌یف',
+  180: 'استانبول، ریاض، بغداد',
+  210: 'تهران',
+  240: 'دبی، باکو، ایروان',
+  270: 'کابل',
+  300: 'کراچی، تاشکند',
+  330: 'دهلی',
+  345: 'کاتماندو',
+  360: 'داکا، آلماتی',
+  420: 'بانکوک، جاکارتا',
+  480: 'پکن، کوالالامپور',
+  540: 'توکیو، سئول',
+  600: 'سیدنی',
+};
+
+/// Name shown for a time-zone setting (null = follow the device).
+String timeZoneTitle(int? offset) {
+  if (offset == null) return 'مطابق دستگاه';
+  if (offset == iranUtcOffsetMinutes) return 'وقت ایران';
+  return timeZonePlaces[offset] ?? formatUtcOffset(offset);
+}
+
+/// Result of [showTimeZonePicker]; wraps the offset so "device" (null) is
+/// distinguishable from a dismissed sheet.
+typedef TimeZoneChoice = ({int? offset});
+
+/// Bottom sheet listing the device option, Iran, and fixed UTC offsets.
+Future<TimeZoneChoice?> showTimeZonePicker(
+  BuildContext context, {
+  required int? selected,
+  required bool isDark,
+}) => _showPickerSheet<TimeZoneChoice>(
+  context,
+  isDark: isDark,
+  child: _TimeZoneSheet(selected: selected, isDark: isDark),
+);
+
+class _TimeZoneSheet extends StatelessWidget {
+  final int? selected;
+  final bool isDark;
+  const _TimeZoneSheet({required this.selected, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    final deviceOffset = DateTime.now().timeZoneOffset.inMinutes;
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(Space.xs, Space.md, Space.xs, Space.xs),
+      child: Text(t, style: AppText.sectionLabel.c(c.textMuted)),
+    );
+    return _PickerSheetFrame(
+      isDark: isDark,
+      title: 'منطقه زمانی',
+      children: [
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: Space.lg),
+            children: [
+              label('پیشنهادی'),
+              _tile(
+                context,
+                c,
+                value: iranUtcOffsetMinutes,
+                title: 'وقت ایران',
+                subtitle: 'جدول اوقات شرعی به این وقت است',
+                tagOffset: iranUtcOffsetMinutes,
+              ),
+              _tile(
+                context,
+                c,
+                value: null,
+                title: 'مطابق دستگاه',
+                subtitle: 'ساعت گوشی یا رایانه شما',
+                tagOffset: deviceOffset,
+              ),
+              label('سایر مناطق'),
+              for (final o in timeZoneOffsets)
+                if (o != iranUtcOffsetMinutes)
+                  _tile(
+                    context,
+                    c,
+                    value: o,
+                    title: timeZonePlaces[o] ?? formatUtcOffset(o),
+                    tagOffset: o,
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    AppColors c, {
+    required int? value,
+    required String title,
+    String? subtitle,
+    required int tagOffset,
+  }) {
+    final isSelected = value == selected;
+    final t = DateTime.now().toUtc().add(Duration(minutes: tagOffset));
+    final clock = faDigits('${t.hour}:${t.minute.toString().padLeft(2, '0')}');
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: ValueKey('tz-${value ?? 'device'}'),
+        borderRadius: Radii.mdBr,
+        onTap: () => Navigator.of(context).pop<TimeZoneChoice>((offset: value)),
+        child: Ink(
+          padding: Space.rowPadding,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? c.accent.withValues(alpha: 0.12)
+                : Colors.transparent,
+            borderRadius: Radii.mdBr,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppText.itemTitle.c(
+                        isSelected ? c.accent : c.textPrimary,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: Space.xxs),
+                      Text(subtitle, style: AppText.caption.c(c.textMuted)),
+                    ],
+                  ],
+                ),
+              ),
+              Text(clock, style: AppText.label.c(c.textMuted)),
+              const SizedBox(width: Space.sm),
+              _OffsetTag(tagOffset, isDark: isDark),
+              SizedBox(
+                width: 24,
+                child: isSelected
+                    ? Icon(
+                        CupertinoIcons.checkmark_alt,
+                        size: 16,
+                        color: c.accent,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small LTR "UTC+3:30" pill; fixed width so a list of them lines up.
+class _OffsetTag extends StatelessWidget {
+  final int offset;
+  final bool isDark;
+  const _OffsetTag(this.offset, {required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(isDark);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 72),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.xs + 2,
+        vertical: Space.xxs,
+      ),
+      decoration: BoxDecoration(color: c.subtleFill, borderRadius: Radii.xsBr),
+      child: Text(
+        formatUtcOffset(offset),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        style: AppText.micro.c(c.textSecondary),
       ),
     );
   }
