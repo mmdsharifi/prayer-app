@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/quran/quran.dart';
+import '../core/quran/quran_fonts.dart';
+import '../data/font_downloads.dart';
 import '../data/kv_store.dart';
 import '../data/quran_repository.dart';
 
@@ -22,9 +26,13 @@ class QuranSession extends ChangeNotifier {
   final QuranRepository repository;
   final Future<KeyValueStore> Function() _store;
 
+  /// Downloadable scripts (QRN-16); null where fonts can't be added.
+  final FontDownloads? fonts;
+
   QuranSession({
     required this.repository,
     required Future<KeyValueStore> Function() store,
+    this.fonts,
   }) : _store = store;
 
   QuranMeta? meta;
@@ -70,6 +78,8 @@ class QuranSession extends ChangeNotifier {
     final store = await _store();
     final p = (await store.getJson(_prefsKey)).valueOrNull;
     if (p is Map<String, dynamic>) prefs = QuranPrefs.fromJson(p);
+    // Storage is opened only when a downloaded script is in use.
+    if (!font.bundled) unawaited(loadFonts().then((_) => _loadFont(font)));
     final pos = (await store.getJson(_positionKey)).valueOrNull;
     if (pos is List) {
       final r = AyahRef(pos[0] as int, pos[1] as int);
@@ -100,6 +110,83 @@ class QuranSession extends ChangeNotifier {
   Future<PackContent?> _open(String? key) async {
     if (key == null || !installed.contains(key)) return null;
     return (await repository.pack(key)).valueOrNull;
+  }
+
+  // Scripts (QRN-16) ----------------------------------------------------------
+
+  /// Downloaded font keys.
+  Set<String> fontsInstalled = {};
+  final Set<String> _fontsLoaded = {};
+
+  /// Fonts downloading now.
+  final Set<String> fontsDownloading = {};
+  String? fontError;
+
+  QuranFont get font => QuranFont.byKey(prefs.font);
+
+  /// The family to draw the Arabic with: the chosen script once it is
+  /// registered, else the bundled default.
+  String get fontFamily => font.bundled || _fontsLoaded.contains(font.key)
+      ? font.family
+      : QuranFont.standard.family;
+
+  bool _fontsChecked = false;
+
+  /// Finds the downloaded fonts (the Aa sheet calls this when it opens).
+  Future<void> loadFonts() async {
+    final store = fonts;
+    if (store == null || _fontsChecked) return;
+    _fontsChecked = true;
+    fontsInstalled = await store.installed();
+    notifyListeners();
+  }
+
+  bool hasFont(QuranFont f) => f.bundled || fontsInstalled.contains(f.key);
+
+  Future<void> _loadFont(QuranFont f) async {
+    final store = fonts;
+    if (f.bundled || store == null || _fontsLoaded.contains(f.key)) return;
+    if (await store.load(f)) {
+      _fontsLoaded.add(f.key);
+      notifyListeners();
+    }
+  }
+
+  /// Uses [f], downloading it first when needed.
+  Future<void> selectFont(QuranFont f) async {
+    if (hasFont(f)) {
+      await setPrefs(prefs.copyWith(font: f.key));
+      await _loadFont(f);
+      return;
+    }
+    final store = fonts;
+    if (store == null || fontsDownloading.contains(f.key)) return;
+    fontError = null;
+    fontsDownloading.add(f.key);
+    notifyListeners();
+    try {
+      await store.download(f);
+      fontsInstalled.add(f.key);
+      _fontsLoaded.add(f.key);
+      await setPrefs(prefs.copyWith(font: f.key));
+    } catch (e) {
+      fontError =
+          'دانلود خط «${f.name}» کامل نشد. اتصال اینترنت را بررسی کنید.';
+    } finally {
+      fontsDownloading.remove(f.key);
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteFont(QuranFont f) async {
+    final store = fonts;
+    if (f.bundled || store == null) return;
+    if (prefs.font == f.key) {
+      await setPrefs(prefs.copyWith(font: QuranFont.standard.key));
+    }
+    await store.delete(f);
+    fontsInstalled.remove(f.key);
+    notifyListeners();
   }
 
   PackInfo? packInfo(String key) {

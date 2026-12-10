@@ -10,6 +10,7 @@ import 'package:prayer_app/app/app_session.dart';
 import 'package:prayer_app/core/quran/quran.dart';
 import 'package:prayer_app/data/audio_downloads.dart';
 import 'package:prayer_app/data/blob/blob_store.dart';
+import 'package:prayer_app/data/font_downloads.dart';
 import 'package:prayer_app/data/islamic_data_repository.dart';
 import 'package:prayer_app/data/kv_store.dart';
 import 'package:prayer_app/data/quran_repository.dart';
@@ -71,6 +72,13 @@ Future<void> pumpApp(
   _audio = FakeAudioEngine();
   _session = AppSession(
     audioEngine: () => _audio,
+    fontDownloads: FontDownloads(
+      blobs: Future.value(MemoryBlobStore()),
+      client: MockClient(
+        (_) async => http.Response.bytes(const [0, 1, 0, 0], 200),
+      ),
+      register: (_, _) async {},
+    ),
     audioDownloads: AudioDownloads(
       blobs: Future.value(MemoryBlobStore()),
       client: MockClient(
@@ -113,7 +121,9 @@ Text _ayahText(WidgetTester tester, AyahRef r) => tester.widget<Text>(
   find.descendant(
     of: find.byKey(ValueKey('ayah-${r.surah}-${r.ayah}')),
     matching: find.byWidgetPredicate(
-      (w) => w is Text && (w.data ?? '').contains('۝'),
+      (w) =>
+          w is Text &&
+          (w.data ?? w.textSpan?.toPlainText() ?? '').contains('۝'),
     ),
   ),
 );
@@ -248,7 +258,7 @@ void main() {
       final t = _ayahText(tester, const AyahRef(18, 1));
       expect(t.style!.fontFamily, 'AmiriQuran');
       expect(t.style!.height, greaterThanOrEqualTo(2.0));
-      expect(t.data, endsWith('۝١'));
+      expect(t.textSpan!.toPlainText(), endsWith('۝١'));
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('ayah-18-10')),
         300,
@@ -257,7 +267,10 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
-      expect(_ayahText(tester, const AyahRef(18, 10)).data, endsWith('۝١٠'));
+      expect(
+        _ayahText(tester, const AyahRef(18, 10)).textSpan!.toPlainText(),
+        endsWith('۝١٠'),
+      );
     });
   });
 
@@ -311,6 +324,36 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('aaShow-translation')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('translation-108-1')), findsNothing);
+    });
+
+    testWidgets('QRN-16 a script is downloaded on first choice and applies', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/quran/surah/1');
+      await tester.tap(find.byKey(const ValueKey('quranAa')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('aaFont-sahel')));
+      await tester.tap(find.byKey(const ValueKey('aaFont-sahel')));
+      for (var i = 0; i < 20 && _session.quran.prefs.font != 'sahel'; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(_session.quran.prefs.font, 'sahel');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('aaPreview')))
+            .style!
+            .fontFamily,
+        'QuranSahel',
+      );
+      expect(
+        _ayahText(tester, const AyahRef(1, 2)).style!.fontFamily,
+        'QuranSahel',
+      );
+      expect(find.byKey(const ValueKey('aaFontDelete')), findsOneWidget);
     });
   });
 

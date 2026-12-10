@@ -16,6 +16,9 @@ abstract class BlobStore {
   /// Binary blobs (offline recitation audio, QRN-15).
   Future<void> writeBytes(String key, Uint8List bytes, {String type});
 
+  /// A binary blob's bytes, or null when absent.
+  Future<Uint8List?> readBytes(String key);
+
   /// A URI the audio player can open for a binary blob, or null when absent:
   /// a `blob:` object URL on web, a `file:` URI on native.
   Future<Uri?> playableUri(String key);
@@ -46,6 +49,11 @@ class MemoryBlobStore implements BlobStore {
     Uint8List bytes, {
     String type = 'audio/mpeg',
   }) async => _m[key] = bytes;
+  @override
+  Future<Uint8List?> readBytes(String key) async => switch (_m[key]) {
+    final Uint8List b => b,
+    _ => null,
+  };
   @override
   Future<Uri?> playableUri(String key) async =>
       _m[key] is Uint8List ? Uri.parse('memory:$key') : null;

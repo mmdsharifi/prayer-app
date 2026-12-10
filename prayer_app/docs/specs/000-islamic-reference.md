@@ -296,6 +296,11 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
   (every ayah file plus the bismillah, or the one surah file), with progress and cancel, and deletes
   it. Saved files live in blob storage (`audio.{reciter}.{SSS}{AAA}` / `audio.{reciter}.{SSS}`) and
   play before the network; a surah plays offline once downloaded.
+- **QRN-16** Quran script: the Aa sheet offers the bundled Amiri Quran and open-source (OFL)
+  fonts the user downloads on first choice: Scheherazade New, Lateef, Noto Naskh Arabic, and the
+  plain Persian faces Vazirmatn and Sahel for beginners (marks they lack fall back to Amiri
+  Quran). Fonts are never bundled; they are stored as blobs (`font.{key}`), registered at
+  runtime, remembered in the reader settings, and can be deleted.
 
 ### 5.3 Quran data (QDATA)
 - **QDATA-01** All network access goes through `QuranRepository` (an abstract interface). Tests

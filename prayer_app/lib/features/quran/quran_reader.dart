@@ -11,6 +11,7 @@ import '../../app/quran_session.dart';
 import '../../app/recitation_session.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../../core/quran/quran.dart';
+import '../../core/quran/quran_fonts.dart';
 import '../../core/quran/recitation.dart';
 import '../../ui/design/design_system.dart';
 import '../../ui/quran/quran_widgets.dart';
@@ -508,7 +509,10 @@ class _SurahHeader extends StatelessWidget {
               bismillah!,
               textAlign: TextAlign.center,
               textDirection: TextDirection.rtl,
-              style: AppText.quran(scale).c(c.textPrimary),
+              style: AppText.quran(
+                scale,
+                family: AppScope.read(context).quran.fontFamily,
+              ).c(c.textPrimary),
             ),
           ],
         ],
@@ -558,11 +562,25 @@ class _AyahTileState extends State<_AyahTile> {
         : null;
     final tafsir = prefs.showTafsir ? q.tafsir?.text(r).trim() : null;
 
-    Widget arabic = Text(
-      '${q.text!.ayah(r)} ${ayahMarker(r.ayah)}',
+    final style = AppText.quran(
+      prefs.scale,
+      family: q.fontFamily,
+    ).c(c.textPrimary);
+    // Only Amiri Quran joins ۝ with the number, so the marker keeps it
+    // whatever the chosen script (QRN-16).
+    Widget arabic = Text.rich(
+      TextSpan(
+        text: '${q.text!.ayah(r)} ',
+        children: [
+          TextSpan(
+            text: ayahMarker(r.ayah),
+            style: style.copyWith(fontFamily: QuranFont.standard.family),
+          ),
+        ],
+      ),
       textAlign: TextAlign.start,
       textDirection: TextDirection.rtl,
-      style: AppText.quran(prefs.scale).c(c.textPrimary),
+      style: style,
     );
     if (widget.heroTag != null) {
       arabic = Hero(

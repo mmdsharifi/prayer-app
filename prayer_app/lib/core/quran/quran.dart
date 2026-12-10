@@ -305,12 +305,16 @@ class QuranPrefs {
   final bool showTranslation;
   final bool showTafsir;
 
+  /// The Arabic script, a [QuranFont] key (QRN-16).
+  final String font;
+
   const QuranPrefs({
     this.sizeStep = 1,
     this.translation,
     this.tafsir,
     this.showTranslation = true,
     this.showTafsir = false,
+    this.font = 'amiri_quran',
   });
 
   static const sizeSteps = [0.8, 1.0, 1.2, 1.4, 1.6];
@@ -322,12 +326,14 @@ class QuranPrefs {
     String? Function()? tafsir,
     bool? showTranslation,
     bool? showTafsir,
+    String? font,
   }) => QuranPrefs(
     sizeStep: sizeStep ?? this.sizeStep,
     translation: translation != null ? translation() : this.translation,
     tafsir: tafsir != null ? tafsir() : this.tafsir,
     showTranslation: showTranslation ?? this.showTranslation,
     showTafsir: showTafsir ?? this.showTafsir,
+    font: font ?? this.font,
   );
 
   Map<String, dynamic> toJson() => {
@@ -336,6 +342,7 @@ class QuranPrefs {
     'tafsir': tafsir,
     'showTranslation': showTranslation,
     'showTafsir': showTafsir,
+    'font': font,
   };
 
   factory QuranPrefs.fromJson(Map<String, dynamic> j) => QuranPrefs(
@@ -344,5 +351,6 @@ class QuranPrefs {
     tafsir: j['tafsir'] as String?,
     showTranslation: j['showTranslation'] as bool? ?? true,
     showTafsir: j['showTafsir'] as bool? ?? false,
+    font: j['font'] as String? ?? 'amiri_quran',
   );
 }

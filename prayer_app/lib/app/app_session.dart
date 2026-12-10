@@ -10,6 +10,7 @@ import '../core/theme_resolution.dart';
 import '../data/islamic_data_repository.dart';
 import '../data/audio_downloads.dart';
 import '../data/audio_engine.dart';
+import '../data/font_downloads.dart';
 import '../data/media_controls.dart';
 import '../data/kv_store.dart';
 import '../data/quran_repository.dart';
@@ -34,13 +35,15 @@ class AppSession extends ChangeNotifier {
     AudioEngine Function()? audioEngine,
     MediaControls? mediaControls,
     AudioDownloads? audioDownloads,
+    FontDownloads? fontDownloads,
   }) : repository = repository ?? HttpIslamicDataRepository(),
        settings = settings ?? SettingsController(),
        _store = store,
        _quranRepository = quranRepository,
        _audioEngine = audioEngine ?? JustAudioEngine.new,
        _mediaControls = mediaControls ?? const NoMediaControls(),
-       _audioDownloads = audioDownloads {
+       _audioDownloads = audioDownloads,
+       _fontDownloads = fontDownloads {
     this.settings.addListener(_onSettingsChanged);
   }
 
@@ -54,11 +57,13 @@ class AppSession extends ChangeNotifier {
   final AudioEngine Function() _audioEngine;
   final MediaControls _mediaControls;
   final AudioDownloads? _audioDownloads;
+  final FontDownloads? _fontDownloads;
 
   /// Quran text, packs and reading position; loads on first use (not at
   /// startup, spec 000 §12.2).
   late final QuranSession quran = QuranSession(
     repository: _quranRepository ?? AssetQuranRepository(),
+    fonts: _fontDownloads ?? FontDownloads(),
     store: () async => _store ??= await _openStore(),
   );
 

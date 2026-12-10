@@ -15,7 +15,11 @@ Short notes per milestone (spec 000 §9.5). Newest first.
   ayah from text length; label «حدود آیهٔ n», reader follows it, tapping an ayah seeks there.
 - Web: `JustAudioEngine.play` stops before `setUrl` (a completed player replayed the old file).
 - Weather: `is_day` from Open-Meteo; no «آفتابی»/sun icon at night.
-- Pending: selectable Quran fonts (Sahel, Vazir, others) need font downloads approved.
+- Quran scripts (QRN-16): Amiri Quran stays bundled; Scheherazade New, Lateef, Noto Naskh,
+  Vazirmatn, Sahel are user downloads from jsDelivr (CORS open), saved as `font.{key}` blobs and
+  registered with `dart:ui` `loadFontFromList`. Storage opens only when a downloaded script is in
+  use or the Aa sheet opens (startup touching blobs hung widget tests). The ayah marker ۝n is
+  always drawn in Amiri Quran: other fonts don't join ۝ with digits.
 
 ## 2026-12-10 — M2 Quran reading
 - Only the Arabic ships (D-13): `assets/quran/quran.json` + `meta.json` from Tanzil via

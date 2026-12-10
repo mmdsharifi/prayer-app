@@ -307,7 +307,10 @@ class _QuranTabState extends State<QuranTab> {
                   textDirection: TextDirection.rtl,
                   style: h.inTranslation
                       ? AppText.body.c(c.textPrimary)
-                      : AppText.quran(0.85).c(c.textPrimary),
+                      : AppText.quran(
+                          0.85,
+                          family: q.fontFamily,
+                        ).c(c.textPrimary),
                 ),
               ],
             ),

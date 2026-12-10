@@ -51,6 +51,13 @@ class _CacheBlobStore implements BlobStore {
     await cache.put(_url(key).toJS, res).toDart;
   }
 
+  @override
+  Future<Uint8List?> readBytes(String key) async {
+    final res = await cache.match(_url(key).toJS).toDart;
+    if (res == null) return null;
+    return (await res.arrayBuffer().toDart).toDart.asUint8List();
+  }
+
   /// The last object URL handed out; revoked on the next, so only one
   /// clip's bytes stay in memory.
   String? _objectUrl;

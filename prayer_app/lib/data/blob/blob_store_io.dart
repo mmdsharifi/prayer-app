@@ -50,6 +50,12 @@ class _FileBlobStore implements BlobStore {
   }
 
   @override
+  Future<Uint8List?> readBytes(String key) async {
+    final f = _file(key);
+    return await f.exists() ? f.readAsBytes() : null;
+  }
+
+  @override
   Future<Uri?> playableUri(String key) async {
     final f = _file(key);
     return await f.exists() ? f.uri : null;

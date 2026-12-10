@@ -47,8 +47,11 @@ abstract final class AppText {
 
   /// Quran Arabic (Amiri Quran) at the user's size [scale], clamped 0.8–1.6
   /// (spec 000 §7.2).
-  static TextStyle quran(double scale) => TextStyle(
-    fontFamily: 'AmiriQuran',
+  /// [family] is the chosen script (QRN-16); marks it lacks fall back to
+  /// the bundled Amiri Quran.
+  static TextStyle quran(double scale, {String family = 'AmiriQuran'}) => TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: const ['AmiriQuran'],
     fontSize: 22 * scale.clamp(0.8, 1.6),
     fontWeight: FontWeight.w400,
     height: 2.1,
