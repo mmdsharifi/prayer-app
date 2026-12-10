@@ -45,6 +45,20 @@ abstract final class AppText {
   /// Arabic scripture (Quran, hadith).
   static const scripture = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.9);
 
+  /// Quran Arabic at the user's size [scale] (clamped 0.8–1.6). Family is
+  /// set once the Quran font ships (spec 000 §7.2).
+  static TextStyle quran(double scale) => TextStyle(
+    fontSize: 22 * scale.clamp(0.8, 1.6),
+    fontWeight: FontWeight.w400,
+    height: 2.1,
+  );
+
+  /// Dhikr and hadith Arabic outside the Quran.
+  static const arabic = TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.9);
+
+  /// Persian (or other) translation under Arabic text.
+  static const translation = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.8);
+
   /// Tiny tags.
   static const micro = TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.2);
 }

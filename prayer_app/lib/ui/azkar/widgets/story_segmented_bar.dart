@@ -66,7 +66,7 @@ class SegmentedBarItemState extends State<SegmentedBarItem> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: AnimatedContainer(
-                duration: Motion.press,
+                duration: Motion.pressDuration,
                 curve: Motion.standard,
                 margin: const EdgeInsets.symmetric(horizontal: 1.5),
                 height: height,

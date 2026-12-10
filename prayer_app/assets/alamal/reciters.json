@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "reciters": [
+  {
+   "key": "ayman_suwaid",
+   "name": "ایمن سود",
+   "ayahFolder": "Ayman_Sowaid_64kbps",
+   "surahServer": "https://server8.mp3quran.net/suwaid"
+  },
+  {
+   "key": "yasser_dossary",
+   "name": "یاسر الدوسری",
+   "ayahFolder": "Yasser_Ad-Dussary_128kbps",
+   "surahServer": "https://server11.mp3quran.net/yasser"
+  },
+  {
+   "key": "alafasy",
+   "name": "العفاسی",
+   "ayahFolder": "Alafasy_128kbps",
+   "surahServer": "https://server8.mp3quran.net/afs"
+  },
+  {
+   "key": "al_ghamdi",
+   "name": "الغامدی",
+   "ayahFolder": "Ghamadi_40kbps",
+   "surahServer": "https://server7.mp3quran.net/s_gmd"
+  },
+  {
+   "key": "abu_bakr_shatri",
+   "name": "ابوبکر شاطری",
+   "ayahFolder": "Abu_Bakr_Ash-Shaatree_128kbps",
+   "surahServer": "https://server11.mp3quran.net/shatri"
+  }
+ ]
+}

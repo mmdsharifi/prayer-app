@@ -6,7 +6,7 @@ import 'package:vector_graphics/vector_graphics_compat.dart' show RenderingStrat
 import '../../core/app_settings.dart' show AppClock;
 import '../../core/scene_phase.dart';
 import '../../core/weather_codes.dart';
-import '../design/tokens.dart';
+import '../design/motion.dart';
 import 'ambient_loop.dart';
 import 'ambient_particles.dart';
 import 'celestial_sky.dart';

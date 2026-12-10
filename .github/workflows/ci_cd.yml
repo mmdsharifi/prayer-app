@@ -39,6 +39,14 @@ jobs:
         working-directory: prayer_app
         run: flutter analyze
 
+      - name: Check Engineering Rules
+        working-directory: prayer_app
+        run: dart run tool/check_rules.dart
+
+      - name: Check Spec Coverage
+        working-directory: prayer_app
+        run: dart run tool/spec_coverage.dart
+
       - name: Run Test Suite
         working-directory: prayer_app
         run: flutter test

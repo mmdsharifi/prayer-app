@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../core/app_settings.dart';
+import '../core/prayer_cities.dart';
+import '../core/prayer_data.dart';
+import '../core/prayer_schedule.dart';
+import '../core/theme_resolution.dart';
+import '../data/islamic_data_repository.dart';
+import '../platform/desktop_integration.dart';
+
+/// App-wide state shared by every tab: content, settings, the chosen city
+/// and its prayer table. Lives above the router so tabs never reload it.
+class AppSession extends ChangeNotifier {
+  final IslamicDataRepository repository;
+  final SettingsController settings;
+
+  /// Rebuild cadence for clocks and countdowns.
+  static const tick = Duration(seconds: 15); // Timer interval
+
+  AppSession({IslamicDataRepository? repository, SettingsController? settings})
+    : repository = repository ?? HttpIslamicDataRepository(),
+      settings = settings ?? SettingsController() {
+    this.settings.addListener(_onSettingsChanged);
+  }
+
+  PrayerCityCatalog catalog = PrayerCityCatalog.fallback;
+
+  /// Bundled content as loaded; [data] is it with the chosen city's table and
+  /// the user's adjustments applied.
+  PrayerData? _baseData;
+  PrayerData? _data;
+  Map<String, dynamic> _cityTimes = const {};
+  int? _cityTimesId;
+  AppSettings? _appliedSettings;
+  int _cityRequest = 0;
+  Timer? _timer;
+  Future<void>? _loading;
+  Object? loadError;
+
+  PrayerData? get data => _data;
+  bool get isReady => _data != null;
+  PrayerCity get city => catalog.resolve(settings.value.cityId);
+
+  /// Today's schedule, or null before the first load.
+  PrayerSchedule? schedule([DateTime? now]) {
+    final d = _data;
+    return d == null
+        ? null
+        : PrayerSchedule.resolve(data: d, now: now ?? AppClock.now());
+  }
+
+  /// Dark or light for screens outside the dashboard (which owns its own
+  /// toggle): the user's choice, else the platform, else solar night.
+  bool isDark(BuildContext context) => resolveIsDark(
+    settings.value.themeMode,
+    platformBrightness: MediaQuery.maybePlatformBrightnessOf(context),
+    isSolarNight: schedule()?.isNight ?? false,
+  );
+
+  /// Rebuilds dependents (pull-to-refresh, clock-sensitive views).
+  void refresh() => notifyListeners();
+
+  /// Loads content, the catalog, settings and the city table (once).
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    try {
+      final results = await Future.wait([
+        repository.loadData(),
+        PrayerCityCatalog.load(),
+      ]);
+      _baseData = results[0] as PrayerData;
+      catalog = results[1] as PrayerCityCatalog;
+      await settings.load(catalog: catalog);
+      await _loadCity(settings.value.cityId);
+      _timer = Timer.periodic(tick, (_) {
+        notifyListeners();
+        _syncDesktop();
+      });
+    } catch (e) {
+      loadError = e;
+      notifyListeners();
+    }
+  }
+
+  /// Loads [cityId]'s table (falling back to the default city) and applies it.
+  Future<void> _loadCity(int cityId) async {
+    final request = ++_cityRequest;
+    final city = catalog.resolve(cityId);
+    Map<String, dynamic> times;
+    try {
+      times = await loadCityTimes(city.id);
+    } catch (_) {
+      times = city.id == catalog.defaultCityId
+          ? const {}
+          : await loadCityTimes(catalog.defaultCityId);
+    }
+    if (request != _cityRequest) return; // a newer city was picked meanwhile
+    _cityTimes = times;
+    _cityTimesId = city.id;
+    _applySettings();
+    notifyListeners();
+  }
+
+  void _applySettings() {
+    final base = _baseData;
+    if (base == null) return;
+    _appliedSettings = settings.value;
+    _data = applyPrayerSettings(base, settings.value, _cityTimes);
+    _syncDesktop();
+  }
+
+  void _onSettingsChanged() {
+    final next = settings.value;
+    if (_baseData == null) return;
+    if (catalog.resolve(next.cityId).id != _cityTimesId) {
+      _loadCity(next.cityId);
+    } else if (_appliedSettings == null ||
+        _appliedSettings!.copyWith(themeMode: next.themeMode) != next) {
+      // Theme-only changes don't need the table rebuilt.
+      _applySettings();
+    }
+    notifyListeners();
+  }
+
+  void _syncDesktop() {
+    final data = _data;
+    if (data == null) return;
+    final s = PrayerSchedule.resolve(data: data, now: AppClock.now());
+    String? hadith;
+    if (data.hadiths.isNotEmpty) {
+      hadith =
+          data.hadiths[s.jalali.day % data.hadiths.length]['fa'] as String?;
+    }
+    DesktopIntegration.sync(schedule: s, hadith: hadith);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    settings.removeListener(_onSettingsChanged);
+    settings.dispose();
+    super.dispose();
+  }
+}
+
+/// Gives every route access to the [AppSession] and rebuilds dependents when
+/// it notifies.
+class AppScope extends InheritedNotifier<AppSession> {
+  const AppScope({super.key, required AppSession session, required super.child})
+    : super(notifier: session);
+
+  static AppSession of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Without subscribing to changes (for callbacks).
+  static AppSession read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}

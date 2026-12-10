@@ -37,7 +37,7 @@ class _LiquidGlassCardState extends State<LiquidGlassCard> {
 
     return AnimatedScale(
       scale: (_isPressed && widget.onTap != null) ? 0.985 : 1.0,
-      duration: Motion.press,
+      duration: Motion.pressDuration,
       curve: Motion.standard,
       child: ClipRRect(
         borderRadius: br,

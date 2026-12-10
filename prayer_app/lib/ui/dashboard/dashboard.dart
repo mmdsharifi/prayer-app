@@ -46,6 +46,10 @@ class Dashboard extends StatefulWidget {
   /// Weather source; defaults to the network repository.
   final IslamicDataRepository? repository;
 
+  /// Lets the shell scroll Home back to the top on tab re-tap (NAV-03).
+  /// Owned by the dashboard when null.
+  final ScrollController? scrollController;
+
   const Dashboard({
     super.key,
     required this.data,
@@ -57,6 +61,7 @@ class Dashboard extends StatefulWidget {
     this.catalog = PrayerCityCatalog.fallback,
     this.city = PrayerCity.bukan,
     this.repository,
+    this.scrollController,
   });
 
   @override
@@ -71,7 +76,8 @@ class _DashboardState extends State<Dashboard> {
   late AppThemeMode _themeMode;
 
   late AzkarController _azkarController;
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController =
+      widget.scrollController ?? ScrollController();
 
   /// The first card: rain splashes on it, snow settles on it.
   final GlobalKey _todayKey = GlobalKey();
@@ -118,7 +124,8 @@ class _DashboardState extends State<Dashboard> {
   Future<void> _openSettings(bool isDark) async {
     final controller = widget.settings;
     if (controller == null) return;
-    await Navigator.of(context).push(
+    // Settings covers the tab bar, so it goes on the root navigator.
+    await Navigator.of(context, rootNavigator: true).push(
       SettingsPage.route(controller: controller, catalog: widget.catalog, isDark: isDark),
     );
   }
@@ -126,7 +133,7 @@ class _DashboardState extends State<Dashboard> {
   @override
   void dispose() {
     _azkarController.dispose();
-    _scrollController.dispose();
+    if (widget.scrollController == null) _scrollController.dispose();
     super.dispose();
   }
 

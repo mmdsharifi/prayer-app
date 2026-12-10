@@ -36,6 +36,9 @@ class AppColors extends ThemeExtension<AppColors> {
   // Scene scrim (sits between the landscape and content)
   final Color scrim;
 
+  /// Background of the playing or targeted ayah: [accent] @ 14%.
+  Color get ayahHighlight => accent.withValues(alpha: 0.14);
+
   const AppColors({
     required this.textPrimary,
     required this.textSecondary,

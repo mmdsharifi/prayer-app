@@ -25,14 +25,17 @@ Get them with `AppColors.of(isDark)` or `context.colors` (under `AppTheme`).
 ## Type scale (`AppText`)
 `display 24` · `headline 17.5` · `title 15.5` · `cardTitle 13.5` · `body 12.5` · `label 11.5` · `caption 10.5` · `micro 9.5`
 Use `AppText.body.c(c.textSecondary)`.
+Scripture: `AppText.quran(scale)` (22 × user scale 0.8–1.6, line height 2.1), `arabic` 16 / 1.9, `translation` 13.5 / 1.8. Never use the UI scale for Qur'an text.
 
 ## Layout & shape
 - Spacing (`Space`): 2 · 4 · 8 · 12 · 14 · 16 · 24 · 32. Card gap 14, page gutter 24, content max-width 880.
 - Radii (`Radii`): 6 · 8 · 12 · 16 · **18 (card)** · 24 · pill.
 - Glass (`Glass`): blur 30, rim 0.9 dark / 1.2 light.
+- Navigation (`AppShell`): glass bottom bar (`Space.navBar` 64) under 600 dp, rail from 600, extended rail from 1200 (`Breakpoints`). Other tabs use `TabScaffold` so the sky stays behind every screen.
 
 ## Motion (`Motion`)
-press 140ms · fast 200 · base 300 · slow 500 · scene 1400. UI uses `easeOutCubic`; scene changes use `easeInOutCubic`. Respect reduce-motion.
+press 140ms · fast 200 · base 300 · slow 500 · scene 1400. UI uses `easeOutCubic`; scene changes use `easeInOutCubic`.
+Every animation is one of the named patterns in `lib/ui/design/motion.dart` (spec 000 §6): `fadeThrough` (tab switch, out 90 ms then in with scale 0.92→1), `sharedAxisX` (push/pop), `containerTransform`, `hero`, `sheet` (+ `sheetSpring`), `carousel`, `listInsert`, `press`, `count`, `toggle`. Get them through `Motion.of(context, pattern)`: under reduce-motion it returns a 120 ms cross-fade. Raw `Duration(...)` outside `lib/ui/design/` fails `tool/check_rules.dart`.
 
 ## Background (`SceneBackdrop`)
 Layers, back to front:

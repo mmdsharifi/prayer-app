@@ -1,0 +1,37 @@
+# Legacy files exempt from a rule in tool/check_rules.dart (spec 000 §12.3).
+# Format: <rule> <path>. Remove a line when you fix that file; never add new code here.
+color-roles lib/core/celestial_math.dart
+color-roles lib/ui/azkar/azkar_completion_dialog.dart
+color-roles lib/ui/azkar/azkar_list_view.dart
+color-roles lib/ui/azkar/widgets/story_counter_button.dart
+color-roles lib/ui/background/ambient_particles.dart
+color-roles lib/ui/background/celestial_sky.dart
+color-roles lib/ui/background/scene_backdrop.dart
+color-roles lib/ui/background/weather_layer.dart
+core-no-ui lib/core/celestial_math.dart
+core-no-ui lib/core/prayer_cities.dart
+core-no-ui lib/core/prayer_schedule.dart
+core-no-ui lib/core/theme_resolution.dart
+core-no-ui lib/core/weather_codes.dart
+motion-tokens lib/app.dart
+motion-tokens lib/core/azkar_controller.dart
+motion-tokens lib/data/islamic_data_repository.dart
+motion-tokens lib/ui/azkar/azkar_completion_dialog.dart
+motion-tokens lib/ui/azkar/azkar_list_view.dart
+motion-tokens lib/ui/azkar/azkar_story_view.dart
+motion-tokens lib/ui/azkar/azkar_view.dart
+motion-tokens lib/ui/azkar/widgets/smooth_count_text.dart
+motion-tokens lib/ui/azkar/widgets/story_segmented_bar.dart
+motion-tokens lib/ui/background/ambient_loop.dart
+motion-tokens lib/ui/background/celestial_sky.dart
+motion-tokens lib/ui/background/landscape_svg.dart
+motion-tokens lib/ui/background/weather_layer.dart
+motion-tokens lib/ui/dashboard/dashboard.dart
+motion-tokens lib/ui/dashboard/widgets/dashboard_header.dart
+motion-tokens lib/ui/dashboard/widgets/live_clock_widget.dart
+motion-tokens lib/ui/dashboard/widgets/prayer_times_bar.dart
+motion-tokens lib/ui/dashboard/widgets/quran_juz_card.dart
+motion-tokens lib/ui/widgets/glass_card.dart
+motion-tokens lib/ui/widgets/pressable_scale.dart
+no-empty-catch lib/core/app_settings.dart
+no-empty-catch lib/platform/desktop_integration.dart

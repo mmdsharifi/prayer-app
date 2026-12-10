@@ -76,7 +76,7 @@ Pillars (minimal prayer UI), Muslim Pro (breadth, and what clutter to avoid).
 | Data | Size | Where it goes |
 |---|---|---|
 | Good deeds (`GOOD`) with points, ayah, Persian translation and reference | 20 | Muhasaba |
-| Sins (`SINS`) with weight, ayah, harm note and optional "reason" field | 7 | Muhasaba |
+| Sins (`SINS` + a later `extraSins` patch) with weight, ayah and harm note | 7 + 8 | Muhasaba |
 | Daily history (`aamal-history-v2`: `{date: {g, s}}`) and 7/30-day chart | — | Muhasaba history |
 | Sahih/Hasan hadith (`sahih-data`): `id, title, hadith_text_ar, hadith_text, explanation, benefits, grade, takhrij, link, cat, sub` | **2,453** | Hadith |
 | Hadith categories (7) and keyword sub-topics (jumuah, hajj, ramadan, tawbah, salah, …) | — | Hadith filters, Moment engine |
@@ -84,11 +84,25 @@ Pillars (minimal prayer UI), Muslim Pro (breadth, and what clutter to avoid).
 | Time reminders: Duha (morning), Witr (night), Mon/Thu fasting (Sun/Wed), Ayyam al-Bid (12th Hijri) | 4 rules | Moment engine |
 | Dhikr categories: morning, evening, toilet, home/mosque, food/sleep, misc + 16 situation tiles (rain, travel, illness, …) | — | Dhikr library (merged with `hisnulmuslim_grouped.json`) |
 | 99 Names with Persian meaning | 99 | Library (later phase) |
-| Major sins (kabaer) with ayah and reference | ~70 | Library (later phase) |
+| Major sins (kabaer) with ayah and reference | 25 | Library (later phase) |
 
 An extraction script (`tool/extract_alamal.py`, same approach as `extract_prayer_times.py`) turns
 these into versioned JSON assets. A data test checks counts, required fields and that the Arabic
-is non-empty (see `DATA-*`).
+is non-empty:
+- **DATA-01** `tool/extract_alamal.py` is deterministic (same input → byte-identical output) and
+  writes only to `assets/alamal/` and `web/packs/`.
+- **DATA-02** The deeds asset has 20 good deeds and 15 sins (7 base, 8 flagged `extra`). Each has `id`, `title`, `points`,
+  `arabic`, `fa` and `ref`; sins also have `harm`.
+- **DATA-03** The reciters asset has 5 reciters, each with `key`, `name`, `ayahFolder` and
+  `surahServer` (https).
+- **DATA-04** The Names asset has 99 entries (Arabic, Persian name, meaning), and the major-sins
+  asset has 25 items, each with `arabic` and `ref`.
+- **DATA-05** The hadith pack has 2,453 hadiths split by category into `web/packs/hadith/*.json.gz`,
+  with a `manifest.json` (version, per-file count, bytes and sha256). Counts add up, and **no
+  hadith file is in the app bundle** (`pubspec.yaml` assets are checked) or in the service
+  worker's precache list. Ids are unique: the 178 older items that have no id get `l001`… in
+  source order. The starter set (`assets/alamal/hadith_starter.json`, 9 short sahih items per
+  category) is the only hadith data that ships with the app.
 
 ---
 
@@ -122,7 +136,7 @@ expanded layouts only.
 Use `go_router` with a `StatefulShellRoute` so each tab keeps its own stack and scroll position.
 Web gets real URLs under `/prayer-app/`, so browser back/forward and refresh work.
 
-**NAV-01** Every route above opens directly from a cold start (web URL or deep link).
+**NAV-01** (M0: the five tab roots and `/me/settings`; each later milestone adds its routes.) Every route above opens directly from a cold start (web URL or deep link).
 **NAV-02** Switching tabs keeps each tab's stack and scroll offset.
 **NAV-03** Re-tapping the active tab pops to its root, and a second tap scrolls to the top.
 **NAV-04** Under 600 dp a bottom bar is shown; from 600 dp a rail; at ≥ 840 dp list–detail.
@@ -289,7 +303,7 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
 - **HDT-01** Corpus: 2,453 hadiths from the HTML (`sahih-data`, about 5.4 MB of JSON). **It is
   not in the app bundle.** A tiny *starter set* (about 60 hadiths, under 60 KB gzipped) ships
   inside the app, so Home's daily hadith and the Hadith tab work on first open.
-- **HDT-05** **Hadith pack download:** a "Download all hadiths (≈ 1.4 MB)" card shows its size
+- **HDT-05** **Hadith pack download:** a "Download all hadiths (≈ 1.9 MB)" card shows its size
   and progress (and can be cancelled or resumed). The pack is 7 per-category `.json.gz` files
   served as static files next to the web build, so they cost nothing to host. Each file has a
   checksum and a `version`, and only a changed file is re-downloaded on update.
@@ -571,6 +585,8 @@ named patterns. **No ad-hoc durations or curves**, and a lint test checks this (
   and turns off the parallax, confetti and highlight pulse.
 - **MOT-02** Durations and curves come only from `Motion.*` (checked by a test that greps `lib/`
   for `Duration(milliseconds:` outside `design/`).
+- **MOT-04** Each pattern in the table exists as a `MotionPattern` in `lib/ui/design/motion.dart`,
+  with its duration and curve, and a `reduced` variant used when reduce-motion is on.
 - **MOT-03** Every animation can be interrupted (a tap mid-transition reverses from the current
   value, with no jump).
 
@@ -598,6 +614,10 @@ named patterns. **No ad-hoc durations or curves**, and a lint test checks this (
 | `c.ayahHighlight` | `accent` @ 14% | playing or targeted ayah |
 | `Space.navBar` | 64 + safe area | bottom bar height, mini-player offset |
 
+- **TYPE-01** The new styles (`quran`, `arabic`, `translation`) exist in `AppText` with the line
+  heights above. `quran` scales with the user's setting (0.8–1.6, clamped).
+- **TYPE-02** `c.ayahHighlight` exists in both themes, and `Space.navBar` exists.
+
 Quran font: **Amiri Quran** (SIL OFL, freely bundleable) as the default Unicode Uthmani font.
 *KFGQPC Uthmanic Script Hafs* looks better, but its licence is unclear (Appendix A). Use it only
 with written permission. Per-page QPC glyph fonts (true mushaf layout) are out of scope until
@@ -622,6 +642,11 @@ lib/
 - **Storage:** a `KeyValueStore` interface over `shared_preferences` for settings, bookmarks and
   muhasaba (small JSON). Quran and hadith caches use a larger store behind the same interface
   (decision D-2).
+- **KV-01** `KeyValueStore` has `getJson`, `setJson`, `remove` and `keys(prefix)`. The
+  `shared_preferences` implementation and the in-memory fake pass the same contract test.
+- **KV-02** Stored values are versioned (`{"v": n, "data": …}`). Reading an unknown version
+  returns `null` instead of throwing.
+- **KV-03** A corrupt value is reported as a failure and removed, never crashing the app.
 - **Audio:** `just_audio` + `audio_service` behind an `AudioEngine` interface, with a fake in tests.
 - **Time:** everything reads `AppClock.now()`, and tests inject a fixed clock.
 - New packages need a reason in the PR: `go_router`, `just_audio`, `audio_service`,

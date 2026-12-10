@@ -1,0 +1,20 @@
+# Requirement IDs (or PREFIX-* groups) that are implemented and must stay tested.
+# tool/spec_coverage.dart fails CI if one has no test named after it.
+# Add a line when a requirement lands; never remove one without removing it from the spec.
+KV-01
+KV-02
+KV-03
+MOT-01
+MOT-04
+TYPE-01
+TYPE-02
+NAV-01
+NAV-02
+NAV-03
+NAV-04
+NAV-05
+DATA-01
+DATA-02
+DATA-03
+DATA-04
+DATA-05

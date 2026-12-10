@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "total": 2453,
+ "files": [
+  {
+   "category": "quran",
+   "title": "قرآن کریم و علوم آن",
+   "file": "quran.json.gz",
+   "count": 100,
+   "bytes": 123814,
+   "sha256": "60013d00bcdb12654b15da300e9cc21302b40797ddbae8a66c0e040ff8be79cb"
+  },
+  {
+   "category": "hadith",
+   "title": "حدیث و علوم آن",
+   "file": "hadith.json.gz",
+   "count": 66,
+   "bytes": 130358,
+   "sha256": "427635b17fb4ba6a3fe2931bb43c85cb030d582ab830989c2f65dabbea73f117"
+  },
+  {
+   "category": "aqidah",
+   "title": "عقیده",
+   "file": "aqidah.json.gz",
+   "count": 189,
+   "bytes": 217106,
+   "sha256": "dd12f68662c9b0f4648cbe9668c6a1c015ff3b1a9a0c7db32014d47348b54cda"
+  },
+  {
+   "category": "fiqh",
+   "title": "فقه و اصول فقه",
+   "file": "fiqh.json.gz",
+   "count": 720,
+   "bytes": 620606,
+   "sha256": "57e38ad9a3e17a5ada8b8fb70eeecca6f9e3650156cbf77c15fdd730ac428be2"
+  },
+  {
+   "category": "dawah",
+   "title": "دعوت و احتساب",
+   "file": "dawah.json.gz",
+   "count": 44,
+   "bytes": 43247,
+   "sha256": "ce20f3ffa4688abbbd62afab3d9e560928d85328358d1f34887ea8c9ffca3915"
+  },
+  {
+   "category": "sirah",
+   "title": "سیرت و تاریخ",
+   "file": "sirah.json.gz",
+   "count": 72,
+   "bytes": 57845,
+   "sha256": "07ab7e47ce3da8feca696d0967eb3d376e08494c64909c3731e61b71996d810e"
+  },
+  {
+   "category": "fadail",
+   "title": "فضائل و آداب",
+   "file": "fadail.json.gz",
+   "count": 1262,
+   "bytes": 806314,
+   "sha256": "217b7963f6c8f56ea5078781e1db831529110755c8925bbcc7b33edcc9a2ed14"
+  }
+ ]
+}

@@ -1,4 +1,3 @@
-import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
 /// Primitive palette. Raw colour values live ONLY here — widgets should use
@@ -47,6 +46,10 @@ abstract final class Palette {
 
 /// 4-pt spacing scale.
 abstract final class Space {
+  /// Bottom navigation bar height (without the safe area); the mini-player
+  /// and scroll padding sit above it.
+  static const double navBar = 64;
+
   static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
@@ -95,18 +98,6 @@ abstract final class Radii {
   static const BorderRadius smBr = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdBr = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgBr = BorderRadius.all(Radius.circular(lg));
-}
-
-/// Motion tokens. Keep UI motion short; scene motion is slow and ambient.
-abstract final class Motion {
-  static const Duration press = Duration(milliseconds: 140);
-  static const Duration fast = Duration(milliseconds: 200);
-  static const Duration base = Duration(milliseconds: 300);
-  static const Duration slow = Duration(milliseconds: 500);
-  static const Duration scene = Duration(milliseconds: 1400);
-
-  static const Curve standard = Curves.easeOutCubic;
-  static const Curve emphasized = Curves.easeInOutCubic;
 }
 
 /// Glass material parameters.

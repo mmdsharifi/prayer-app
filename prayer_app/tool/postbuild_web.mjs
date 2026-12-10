@@ -10,9 +10,11 @@ const root = fileURLToPath(new URL('../build/web/', import.meta.url));
 
 // Not precached here: engine/app builds (the worker picks the variant this
 // browser uses at install time),
-// debug symbols, Flutter's disabled worker, and build bookkeeping.
+// debug symbols, Flutter's disabled worker, and build bookkeeping. Data packs
+// (packs/) are downloaded only when the user asks for them (spec 000 HDT-05).
 const skip = (p) =>
   p.startsWith('canvaskit/') ||
+  p.startsWith('packs/') ||
   /^main\.dart\.(js|wasm|mjs)$/.test(p) ||
   p.endsWith('.symbols') ||
   p.endsWith('.map') ||
