@@ -8,6 +8,7 @@ import '../core/prayer_data.dart';
 import '../core/prayer_schedule.dart';
 import '../core/theme_resolution.dart';
 import '../data/islamic_data_repository.dart';
+import '../data/kv_store.dart';
 import '../platform/desktop_integration.dart';
 
 /// App-wide state shared by every tab: content, settings, the chosen city
@@ -19,13 +20,21 @@ class AppSession extends ChangeNotifier {
   /// Rebuild cadence for clocks and countdowns.
   static const tick = Duration(seconds: 15); // Timer interval
 
-  AppSession({IslamicDataRepository? repository, SettingsController? settings})
-    : repository = repository ?? HttpIslamicDataRepository(),
-      settings = settings ?? SettingsController() {
+  AppSession({
+    IslamicDataRepository? repository,
+    SettingsController? settings,
+    KeyValueStore? store,
+  }) : repository = repository ?? HttpIslamicDataRepository(),
+       settings = settings ?? SettingsController(),
+       _store = store {
     this.settings.addListener(_onSettingsChanged);
   }
 
   PrayerCityCatalog catalog = PrayerCityCatalog.fallback;
+
+  /// Small persistent data (hidden moments, later bookmarks); opened on load.
+  KeyValueStore? _store;
+  KeyValueStore? get store => _store;
 
   /// Bundled content as loaded; [data] is it with the chosen city's table and
   /// the user's adjustments applied.
@@ -72,6 +81,7 @@ class AppSession extends ChangeNotifier {
         PrayerCityCatalog.load(),
       ]);
       _baseData = results[0] as PrayerData;
+      _store ??= await _openStore();
       catalog = results[1] as PrayerCityCatalog;
       await settings.load(catalog: catalog);
       await _loadCity(settings.value.cityId);
@@ -82,6 +92,15 @@ class AppSession extends ChangeNotifier {
     } catch (e) {
       loadError = e;
       notifyListeners();
+    }
+  }
+
+  static Future<KeyValueStore> _openStore() async {
+    try {
+      return await SharedPrefsKeyValueStore.create();
+    } catch (e) {
+      // No platform storage (e.g. a test host): keep choices for this run.
+      return MemoryKeyValueStore();
     }
   }
 

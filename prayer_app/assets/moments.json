@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "_doc": "Moment engine rules (spec 000 §4.1). 'when' lists alternatives; a rule is active when any one fully matches. Keys: from/to (prayer boundary like 'sunrise+20', 'dhuhr-10', or 'lastThird'), afterPrayers (minutes after each of the five prayers), weekdays (Islamic weekday, 1=Mon..7=Sun, switching at maghrib), hijriMonth, hijriDays [from,to] (Islamic date), weather (rain, heavyRain, thunder, wind, snow, rainStopped). With a from/to window, weekday and Hijri checks use the Islamic date at the window's start, so a window crossing maghrib keeps its day. grade: sahih|hasan|daif|disputed. kind: quran|marfu|mawquf. reviewedBy: initials of the person who checked the reference (MOM-28), null until reviewed.",
+  "rules": [
+    {
+      "id": "MOM-01", "priority": 90,
+      "title": "اذکار صبح",
+      "arabic": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ",
+      "note": "از اذان صبح تا کمی پس از طلوع آفتاب",
+      "source": "حصن المسلم", "grade": "sahih", "kind": "marfu",
+      "link": "/dhikr/morning", "hideWhenDone": "morning", "reviewedBy": null,
+      "when": [{ "from": "fajr", "to": "sunrise+20" }]
+    },
+    {
+      "id": "MOM-02", "priority": 70,
+      "title": "نماز ضحی",
+      "arabic": "وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+      "note": "دو تا هشت رکعت، از بالا آمدن آفتاب تا پیش از ظهر",
+      "source": "صحیح مسلم ۷۲۰", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-02", "reviewedBy": null,
+      "when": [{ "from": "sunrise+20", "to": "dhuhr-10" }]
+    },
+    {
+      "id": "MOM-03", "priority": 90,
+      "title": "اذکار شام",
+      "arabic": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ",
+      "note": "از اذان عصر تا مغرب",
+      "source": "حصن المسلم", "grade": "sahih", "kind": "marfu",
+      "link": "/dhikr/evening", "hideWhenDone": "evening", "reviewedBy": null,
+      "when": [{ "from": "asr", "to": "maghrib" }]
+    },
+    {
+      "id": "MOM-04", "priority": 95,
+      "title": "اذکار پس از نماز",
+      "arabic": "سُبْحَانَ اللَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ",
+      "note": "۳۳ بار سبحان‌الله، ۳۳ بار الحمدلله، ۳۴ بار الله‌اکبر، و آیة‌الکرسی",
+      "source": "صحیح مسلم ۵۹۷", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-04", "count": 100, "reviewedBy": null,
+      "when": [{ "afterPrayers": 20 }]
+    },
+    {
+      "id": "MOM-05", "priority": 80,
+      "title": "صلوات شب و روز جمعه",
+      "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ",
+      "note": "در شب و روز جمعه بر پیامبر ﷺ فراوان صلوات بفرست",
+      "source": "سنن ابی‌داود ۱۰۴۷", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-05", "count": 100, "reviewedBy": null,
+      "when": [{ "weekdays": [5] }]
+    },
+    {
+      "id": "MOM-06", "priority": 75,
+      "title": "سوره کهف",
+      "arabic": "الْحَمْدُ لِلَّهِ الَّذِي أَنْزَلَ عَلَى عَبْدِهِ الْكِتَابَ وَلَمْ يَجْعَلْ لَهُ عِوَجًا",
+      "note": "خواندن سوره کهف در شب و روز جمعه (درجه حدیث مورد اختلاف است)",
+      "source": "حاکم، بیهقی", "grade": "disputed", "kind": "marfu",
+      "link": "/quran/surah/18", "reviewedBy": null,
+      "when": [{ "weekdays": [5] }]
+    },
+    {
+      "id": "MOM-07", "priority": 85,
+      "title": "ساعت اجابت دعا",
+      "arabic": "فِيهِ سَاعَةٌ لَا يُوَافِقُهَا عَبْدٌ مُسْلِمٌ وَهُوَ قَائِمٌ يُصَلِّي يَسْأَلُ اللَّهَ شَيْئًا إِلَّا أَعْطَاهُ إِيَّاهُ",
+      "note": "آخرین ساعت روز جمعه، از عصر تا مغرب",
+      "source": "صحیح بخاری ۹۳۵", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-07", "reviewedBy": null,
+      "when": [{ "weekdays": [5], "from": "asr", "to": "maghrib" }]
+    },
+    {
+      "id": "MOM-08", "priority": 88,
+      "title": "دعای باران",
+      "arabic": "اللَّهُمَّ صَيِّبًا نَافِعًا",
+      "note": "هنگام باریدن باران (حصن المسلم ۶۴)",
+      "source": "صحیح بخاری ۱۰۳۲", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-08", "reviewedBy": null,
+      "when": [{ "weather": "rain" }]
+    },
+    {
+      "id": "MOM-08b", "priority": 84,
+      "title": "پس از باران",
+      "arabic": "مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ",
+      "note": "پس از بند آمدن باران (حصن المسلم ۶۵)",
+      "source": "صحیح بخاری ۸۴۶، صحیح مسلم ۷۱", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-08b", "reviewedBy": null,
+      "when": [{ "weather": "rainStopped" }]
+    },
+    {
+      "id": "MOM-08c", "priority": 89,
+      "title": "باران شدید",
+      "arabic": "اللَّهُمَّ حَوَالَيْنَا وَلَا عَلَيْنَا",
+      "note": "هنگام باران تند و طوفان (حصن المسلم ۶۳)",
+      "source": "صحیح بخاری ۱۰۱۴، صحیح مسلم ۸۹۷", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-08c", "reviewedBy": null,
+      "when": [{ "weather": "heavyRain" }]
+    },
+    {
+      "id": "MOM-09", "priority": 88,
+      "title": "هنگام رعد",
+      "arabic": "سُبْحَانَ الَّذِي يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ وَالْمَلَائِكَةُ مِنْ خِيفَتِهِ",
+      "note": "سخن عبدالله بن زبیر (موقوف)، نه حدیث پیامبر ﷺ (حصن المسلم ۶۲)",
+      "source": "موطأ مالک", "grade": "sahih", "kind": "mawquf",
+      "link": "/moment/MOM-09", "reviewedBy": null,
+      "when": [{ "weather": "thunder" }]
+    },
+    {
+      "id": "MOM-10", "priority": 86,
+      "title": "هنگام باد شدید",
+      "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا وَخَيْرَ مَا فِيهَا وَخَيْرَ مَا أُرْسِلَتْ بِهِ، وَأَعُوذُ بِكَ مِنْ شَرِّهَا وَشَرِّ مَا فِيهَا وَشَرِّ مَا أُرْسِلَتْ بِهِ",
+      "note": "حصن المسلم ۶۱",
+      "source": "صحیح مسلم ۸۹۹", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-10", "reviewedBy": null,
+      "when": [{ "weather": "wind" }]
+    },
+    {
+      "id": "MOM-11", "priority": 60,
+      "title": "ذکر روز برفی",
+      "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+      "note": "برای برف ذکر مخصوصی از سنت نقل نشده است؛ این ذکری عمومی است",
+      "source": "صحیح بخاری ۶۶۸۲", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-11", "count": 100, "reviewedBy": null,
+      "when": [{ "weather": "snow" }]
+    },
+    {
+      "id": "MOM-12", "priority": 65,
+      "title": "نماز وتر و اذکار خواب",
+      "arabic": "إِنَّ اللَّهَ وِتْرٌ يُحِبُّ الْوِتْرَ، فَأَوْتِرُوا يَا أَهْلَ الْقُرْآنِ",
+      "note": "پیش از خواب وتر بخوان و اذکار خواب را فراموش نکن",
+      "source": "سنن ابی‌داود ۱۴۱۶", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-12", "reviewedBy": null,
+      "when": [{ "from": "isha+30", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-13", "priority": 78,
+      "title": "ثلث آخر شب",
+      "arabic": "مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ",
+      "note": "وقت دعا و استغفار در ثلث آخر شب",
+      "source": "صحیح بخاری ۱۱۴۵", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-13", "count": 100, "reviewedBy": null,
+      "when": [{ "from": "lastThird", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-14", "priority": 55,
+      "title": "فردا روزه سنت است",
+      "arabic": "تُعْرَضُ الْأَعْمَالُ يَوْمَ الِاثْنَيْنِ وَالْخَمِيسِ، فَأُحِبُّ أَنْ يُعْرَضَ عَمَلِي وَأَنَا صَائِمٌ",
+      "note": "روزه دوشنبه و پنجشنبه؛ امشب نیت کن",
+      "source": "صحیح مسلم ۱۱۶۲، سنن ترمذی ۷۴۷", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-14", "reviewedBy": null,
+      "when": [{ "weekdays": [1, 4], "from": "maghrib", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-15", "priority": 55,
+      "title": "روزه ایام البیض",
+      "arabic": "إِذَا صُمْتَ مِنَ الشَّهْرِ ثَلَاثًا فَصُمْ ثَلَاثَ عَشْرَةَ وَأَرْبَعَ عَشْرَةَ وَخَمْسَ عَشْرَةَ",
+      "note": "روزه سیزدهم تا پانزدهم ماه قمری (درجه حدیث مورد اختلاف است)",
+      "source": "سنن نسائی ۲۴۲۰، سنن ابی‌داود ۲۴۴۹", "grade": "disputed", "kind": "marfu",
+      "link": "/moment/MOM-15", "reviewedBy": null,
+      "when": [{ "hijriDays": [13, 15] }]
+    },
+    {
+      "id": "MOM-16", "priority": 92,
+      "title": "دعای افطار",
+      "arabic": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+      "note": "هنگام افطار (حصن المسلم ۶۸)",
+      "source": "سنن ابی‌داود ۲۳۵۷", "grade": "hasan", "kind": "marfu",
+      "link": "/moment/MOM-16", "reviewedBy": null,
+      "when": [{ "hijriMonth": 9, "from": "maghrib-15", "to": "maghrib+30" }]
+    },
+    {
+      "id": "MOM-16s", "priority": 92,
+      "title": "سحری",
+      "arabic": "تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً",
+      "note": "یک ساعت مانده به اذان صبح",
+      "source": "صحیح بخاری ۱۹۲۳، صحیح مسلم ۱۰۹۵", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-16s", "reviewedBy": null,
+      "when": [{ "hijriMonth": 9, "from": "fajr-60", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-16b", "priority": 93,
+      "title": "دعای شب قدر",
+      "arabic": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+      "note": "شب‌های دهه آخر رمضان",
+      "source": "سنن ترمذی ۳۵۱۳، ابن ماجه ۳۸۵۰", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-16b", "count": 100, "reviewedBy": null,
+      "when": [{ "hijriMonth": 9, "hijriDays": [21, 30], "from": "maghrib", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-16c", "priority": 60,
+      "title": "روزه تاسوعا و عاشورا",
+      "arabic": "صِيَامُ يَوْمِ عَاشُورَاءَ أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ",
+      "note": "روزه نهم و دهم محرم",
+      "source": "صحیح مسلم ۱۱۳۴، ۱۱۶۲", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-16c", "reviewedBy": null,
+      "when": [{ "hijriMonth": 1, "hijriDays": [9, 10] }]
+    },
+    {
+      "id": "MOM-18", "priority": 70,
+      "title": "دعای دیدن هلال",
+      "arabic": "اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْيُمْنِ وَالْإِيمَانِ، وَالسَّلَامَةِ وَالْإِسْلَامِ، رَبِّي وَرَبُّكَ اللَّهُ",
+      "note": "شب اول ماه قمری (حصن المسلم ۶۷؛ برخی آن را حسن دانسته‌اند)",
+      "source": "سنن ترمذی ۳۴۵۱", "grade": "disputed", "kind": "marfu",
+      "link": "/moment/MOM-18", "reviewedBy": null,
+      "when": [{ "hijriDays": [1, 1], "from": "maghrib", "to": "fajr" }]
+    },
+    {
+      "id": "MOM-19", "priority": 80,
+      "title": "تکبیر دهه ذی‌الحجه",
+      "arabic": "اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ",
+      "note": "فضیلت این ده روز از پیامبر ﷺ است؛ لفظ تکبیر از صحابه نقل شده",
+      "source": "صحیح بخاری، کتاب العیدین، ۹۶۹", "grade": "sahih", "kind": "mawquf",
+      "link": "/moment/MOM-19", "count": 100, "reviewedBy": null,
+      "when": [{ "hijriMonth": 12, "hijriDays": [1, 10] }]
+    },
+    {
+      "id": "MOM-19b", "priority": 90,
+      "title": "روزه عرفه",
+      "arabic": "صِيَامُ يَوْمِ عَرَفَةَ أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ وَالسَّنَةَ الَّتِي بَعْدَهُ",
+      "note": "دعای «لا إله إلا الله وحده لا شریک له…» برای عرفه سندش ضعیف است (ترمذی ۳۵۸۵)",
+      "source": "صحیح مسلم ۱۱۶۲", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-19b", "reviewedBy": null,
+      "when": [{ "hijriMonth": 12, "hijriDays": [9, 9] }]
+    },
+    {
+      "id": "MOM-19c", "priority": 85,
+      "title": "تکبیر عید",
+      "arabic": "وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ",
+      "note": "از شب عید فطر تا نماز عید، و روزهای عید قربان",
+      "source": "قرآن ۲:۱۸۵؛ صحیح بخاری ۹۶۹", "grade": "sahih", "kind": "quran",
+      "link": "/moment/MOM-19c", "count": 100, "reviewedBy": null,
+      "when": [
+        { "hijriMonth": 10, "hijriDays": [1, 1], "from": "maghrib", "to": "sunrise+30" },
+        { "hijriMonth": 12, "hijriDays": [10, 13] }
+      ]
+    },
+    {
+      "id": "MOM-17", "priority": 10,
+      "title": "ذکر همیشگی",
+      "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+      "note": "هر که روزی صد بار بگوید، گناهانش ریخته می‌شود",
+      "source": "صحیح بخاری ۶۴۰۵", "grade": "sahih", "kind": "marfu",
+      "link": "/moment/MOM-17", "count": 100, "fallback": true, "reviewedBy": null,
+      "when": []
+    }
+  ]
+}

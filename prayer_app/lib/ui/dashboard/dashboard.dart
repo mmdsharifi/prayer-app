@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/app_settings.dart';
 import '../../core/azkar_controller.dart';
+import '../../core/moments/moment_engine.dart';
 import '../../core/prayer_cities.dart';
 import '../../core/prayer_data.dart';
 import '../../core/prayer_schedule.dart';
 import '../../core/theme_resolution.dart';
 import '../../data/islamic_data_repository.dart';
+import '../../data/kv_store.dart';
 import '../../platform/desktop_integration.dart';
 import '../../platform/splash/splash.dart';
 import '../azkar/azkar_view.dart';
@@ -15,6 +20,8 @@ import '../../core/weather_codes.dart';
 import '../background/scene_backdrop.dart';
 import '../background/season.dart';
 import '../design/design_system.dart';
+import '../moments/moment_carousel.dart';
+import '../moments/moment_page.dart';
 import '../settings/settings_page.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/hadith_card.dart';
@@ -50,6 +57,9 @@ class Dashboard extends StatefulWidget {
   /// Owned by the dashboard when null.
   final ScrollController? scrollController;
 
+  /// Where "hide for today" is kept (MOM-33); in memory when null.
+  final KeyValueStore? store;
+
   const Dashboard({
     super.key,
     required this.data,
@@ -62,6 +72,7 @@ class Dashboard extends StatefulWidget {
     this.city = PrayerCity.bukan,
     this.repository,
     this.scrollController,
+    this.store,
   });
 
   @override
@@ -78,6 +89,17 @@ class _DashboardState extends State<Dashboard> {
   late AzkarController _azkarController;
   late final ScrollController _scrollController =
       widget.scrollController ?? ScrollController();
+
+  /// Moments hidden for today (MOM-33) and the day they belong to.
+  Set<String> _hiddenMoments = const {};
+  String _hiddenDay = '';
+  static const _hiddenKey = 'moments.hidden';
+
+  /// When rain was last seen, for "rain just stopped" (MOM-08b).
+  DateTime? _lastRainAt;
+
+  /// Fires at the next Moment window boundary (MOM-32).
+  Timer? _momentTimer;
 
   /// The first card: rain splashes on it, snow settles on it.
   final GlobalKey _todayKey = GlobalKey();
@@ -106,6 +128,8 @@ class _DashboardState extends State<Dashboard> {
       if (mounted) setState(() {});
     });
     _loadWeather();
+    _loadHiddenMoments();
+    _scheduleMomentTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => hideWebSplash());
   }
 
@@ -117,8 +141,92 @@ class _DashboardState extends State<Dashboard> {
     final c = widget.city;
     if (c.latitude != _weatherLat || c.longitude != _weatherLon) {
       weather = null;
+      _lastRainAt = null;
       _loadWeather();
     }
+    _scheduleMomentTimer();
+  }
+
+  static String _dayKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _loadHiddenMoments() async {
+    final store = widget.store;
+    if (store == null) return;
+    final res = await store.getJson(_hiddenKey);
+    final v = res.valueOrNull;
+    if (!mounted || v is! Map) return;
+    setState(() {
+      _hiddenDay = v['day'] as String? ?? '';
+      _hiddenMoments = {for (final id in (v['ids'] as List? ?? const [])) '$id'};
+    });
+  }
+
+  /// Hidden ids for [now]'s day; yesterday's choices no longer apply.
+  Set<String> _hiddenFor(DateTime now) =>
+      _hiddenDay == _dayKey(now) ? _hiddenMoments : const {};
+
+  void _hideMoment(Recommendation r) {
+    final day = _dayKey(widget.now);
+    setState(() {
+      _hiddenMoments = {..._hiddenFor(widget.now), r.id};
+      _hiddenDay = day;
+    });
+    widget.store?.setJson(_hiddenKey, {'day': day, 'ids': _hiddenMoments.toList()});
+  }
+
+  MomentContext _momentContext(PrayerSchedule schedule) {
+    final now = widget.now;
+    bool done(String category) => _azkarController
+        .getProgressInfo(category: category, now: now, prayerTimes: schedule.prayerTimes)
+        .isCompleted;
+    final code = weather?['code'] as int?;
+    return MomentContext(
+      now: now,
+      times: MomentContext.timesFromData(widget.data, now),
+      weather: code == null
+          ? null
+          : MomentWeather(
+              code: code,
+              windKmh: (weather?['wind'] as num?)?.toDouble(),
+              lastRainAt: _lastRainAt,
+            ),
+      morningDone: done('morning'),
+      eveningDone: done('evening'),
+      includeWeak: widget.settings?.value.showWeakNarrations ?? false,
+      hidden: _hiddenFor(now),
+    );
+  }
+
+  /// Re-evaluates the carousel exactly when a window opens or closes,
+  /// instead of polling (MOM-32).
+  void _scheduleMomentTimer() {
+    _momentTimer?.cancel();
+    if (widget.data.moments.isEmpty) return;
+    final schedule = PrayerSchedule.resolve(data: widget.data, now: widget.now);
+    final next = nextMomentChange(widget.data.moments, _momentContext(schedule));
+    if (next == null) return;
+    final wait = next.difference(widget.now);
+    _momentTimer = Timer(wait.isNegative ? Duration.zero : wait, () {
+      if (!mounted) return;
+      widget.onRefresh?.call();
+      setState(() {});
+    });
+  }
+
+  void _openMoment(Recommendation r, bool isDark) {
+    final path = r.rule.link.path;
+    if (path == '/dhikr/morning' || path == '/dhikr/evening') {
+      _openFullAzkar(isDark: isDark, category: path.split('/').last, storyMode: true);
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (path.startsWith('/quran') && router != null) {
+      // The surah reader arrives in M2; until then open the Quran tab.
+      router.go('/quran');
+      return;
+    }
+    Navigator.of(context).push(MomentPage.route(r.rule, isDark: isDark));
   }
 
   Future<void> _openSettings(bool isDark) async {
@@ -132,6 +240,7 @@ class _DashboardState extends State<Dashboard> {
 
   @override
   void dispose() {
+    _momentTimer?.cancel();
     _azkarController.dispose();
     if (widget.scrollController == null) _scrollController.dispose();
     super.dispose();
@@ -163,6 +272,9 @@ class _DashboardState extends State<Dashboard> {
           if (w != null) {
             weather = w;
             weatherError = '';
+            if (MomentWeather.isRainCode(w['code'] as int? ?? 0)) {
+              _lastRainAt = widget.now;
+            }
           } else {
             weatherError = 'عدم اتصال به اینترنت';
           }
@@ -296,6 +408,15 @@ class _DashboardState extends State<Dashboard> {
       },
     );
 
+    final moments = recommend(widget.data.moments, _momentContext(schedule));
+    final momentCarousel = MomentCarousel(
+      key: const ValueKey('momentCarousel'),
+      items: moments,
+      isDark: isDark,
+      onOpen: (r) => _openMoment(r, isDark),
+      onHide: _hideMoment,
+    );
+
     final todayCard = KeyedSubtree(
       key: _todayKey,
       child: TodayCard(schedule: schedule, now: widget.now, isDark: isDark),
@@ -344,13 +465,18 @@ class _DashboardState extends State<Dashboard> {
                       StaggerItem(index: 0, child: todayCard),
                       const SizedBox(height: Space.cardGap),
                       StaggerItem(index: 1, child: unifiedPrayerBar),
+                      // HOME-01: the Moment carousel follows the times bar.
+                      if (widget.data.moments.isNotEmpty) ...[
+                        const SizedBox(height: Space.cardGap),
+                        StaggerItem(index: 2, child: momentCarousel),
+                      ],
                       const SizedBox(height: Space.cardGap),
-                      StaggerItem(index: 2, child: metricsBar),
+                      StaggerItem(index: 3, child: metricsBar),
                       const SizedBox(height: Space.cardGap),
-                      StaggerItem(index: 3, child: quranCard),
+                      StaggerItem(index: 4, child: quranCard),
                       const SizedBox(height: Space.cardGap),
                       StaggerItem(
-                        index: 4,
+                        index: 5,
                         child: LayoutBuilder(builder: (context, constraints) {
                           final isWide = constraints.maxWidth > 640;
                           if (isWide) {

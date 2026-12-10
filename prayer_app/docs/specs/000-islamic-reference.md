@@ -218,10 +218,10 @@ improve on that.
 **Home carousel (MOM-30…)**
 - **MOM-30** Home shows a horizontally paged carousel of the active recommendations, with a page
   indicator. One card shows when there is only one.
-- **MOM-31** Tapping a card opens its deep link (a dhikr counter, the Quran at Kahf, …).
+- **MOM-31** Tapping a card opens its deep link (a dhikr counter, the Quran at Kahf, …). (M1: Quran links open the Quran tab until M2 adds `/quran/surah/:s`.)
 - **MOM-32** The carousel re-evaluates at each window boundary (a timer to the next change, not
   polling) and animates insertions and removals.
-- **MOM-33** Long-press or the "…" menu offers *Bookmark* and *Hide for today*.
+- **MOM-33** Long-press or the "…" menu offers *Bookmark* and *Hide for today*. (M1: *Hide for today* only; *Bookmark* lands with BMK.)
 
 ---
 
@@ -230,7 +230,7 @@ improve on that.
 Each feature lists its user stories, acceptance criteria (IDs) and test notes.
 
 ### 5.1 Home (HOME)
-- **HOME-01** Order: header → next prayer and times bar → **Moment carousel** → *Continue reading*
+- **HOME-01** (M1: header, times bar and the Moment carousel; later milestones add the rest.) Order: header → next prayer and times bar → **Moment carousel** → *Continue reading*
   (last Quran position, with a progress ring) → daily ayah → daily hadith → muhasaba nudge (after
   maghrib, if today isn't reviewed).
 - **HOME-02** Tapping the daily ayah opens `/quran/:s/:a`. The ayah text **morphs** (Hero) into

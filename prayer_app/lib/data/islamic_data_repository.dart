@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../core/dhikr_model.dart';
+import '../core/moments/moment_rule.dart';
 import 'package:http/http.dart' as http;
 import '../core/prayer_data.dart';
 
@@ -29,6 +30,7 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
       rootBundle.loadString('assets/schedule.json'),
       rootBundle.loadString('assets/hadith.json'),
       load('assets/quran_juz.json'),
+      load('assets/moments.json'),
     ]);
 
     // Prayer times are per city and loaded separately (loadCityTimes).
@@ -52,6 +54,12 @@ class AssetIslamicDataRepository implements IslamicDataRepository {
       d.quranJuz = jsonDecode(files[4]!)['juz_list'];
     } catch (_) {
       d.quranJuz = [];
+    }
+    try {
+      d.moments = MomentRule.listFromJson(jsonDecode(files[5]!));
+    } catch (e) {
+      // A broken rules file must not take Home down; the data test catches it.
+      d.moments = const [];
     }
     return d;
   }
@@ -88,7 +96,7 @@ class HttpIslamicDataRepository implements IslamicDataRepository {
   }) async {
     try {
       final url = Uri.parse(
-        'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code',
+        'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,wind_speed_10m',
       );
       final res = await _client.get(url).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
@@ -97,6 +105,8 @@ class HttpIslamicDataRepository implements IslamicDataRepository {
         return {
           'temp': (cur['temperature_2m'] as num).toDouble(),
           'code': cur['weather_code'] as int,
+          if (cur['wind_speed_10m'] is num)
+            'wind': (cur['wind_speed_10m'] as num).toDouble(),
         };
       }
     } catch (_) {

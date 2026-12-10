@@ -1,4 +1,5 @@
 import 'dhikr_model.dart';
+import 'moments/moment_rule.dart';
 
 /// Jalali month lengths (Esfand has 30 days in leap years).
 const jalaliMonthLengths = <String, int>{
@@ -17,6 +18,9 @@ class PrayerData {
   List<dynamic> schedule = const [];
   List hadiths = const [];
   List<dynamic> quranJuz = const [];
+
+  /// Moment engine rules from `assets/moments.json` (MOM-26).
+  List<MomentRule> moments = const [];
   PrayerData(this.times, this.months);
 
   /// A copy sharing all content except the prayer-times table.
@@ -26,6 +30,7 @@ class PrayerData {
     ..fullEveningAzkar = fullEveningAzkar
     ..schedule = schedule
     ..hadiths = hadiths
-    ..quranJuz = quranJuz;
+    ..quranJuz = quranJuz
+    ..moments = moments;
 
 }

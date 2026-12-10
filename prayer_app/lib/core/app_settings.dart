@@ -37,11 +37,15 @@ class AppSettings {
   final Map<String, int> adjustments;
   final AppThemeMode themeMode;
 
+  /// Show da'if (weak) adhkar and du'as, labelled (MOM-27, D-12). Off by default.
+  final bool showWeakNarrations;
+
   const AppSettings({
     this.cityId = 22,
     this.utcOffsetMinutes = iranUtcOffsetMinutes,
     this.adjustments = const {},
     this.themeMode = AppThemeMode.system,
+    this.showWeakNarrations = false,
   });
 
   static const defaults = AppSettings();
@@ -51,6 +55,7 @@ class AppSettings {
     int? Function()? utcOffsetMinutes,
     Map<String, int>? adjustments,
     AppThemeMode? themeMode,
+    bool? showWeakNarrations,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     utcOffsetMinutes: utcOffsetMinutes != null
@@ -58,6 +63,7 @@ class AppSettings {
         : this.utcOffsetMinutes,
     adjustments: adjustments ?? this.adjustments,
     themeMode: themeMode ?? this.themeMode,
+    showWeakNarrations: showWeakNarrations ?? this.showWeakNarrations,
   );
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +71,7 @@ class AppSettings {
     'utcOffsetMinutes': utcOffsetMinutes,
     'adjustments': adjustments,
     'themeMode': themeMode.name,
+    'showWeakNarrations': showWeakNarrations,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -85,6 +92,7 @@ class AppSettings {
         (e) => e.name == j['themeMode'],
         orElse: () => d.themeMode,
       ),
+      showWeakNarrations: j['showWeakNarrations'] == true,
     );
   }
 

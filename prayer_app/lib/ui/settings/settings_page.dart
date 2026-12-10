@@ -182,6 +182,25 @@ class _SettingsBody extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: Space.cardGap),
+              _section(
+                title: 'محتوا',
+                icon: CupertinoIcons.book_fill,
+                children: [
+                  _row(
+                    context,
+                    label: 'نمایش روایت‌های ضعیف',
+                    stackOnNarrow: false,
+                    child: Switch.adaptive(
+                      key: const ValueKey('showWeakNarrations'),
+                      value: s.showWeakNarrations,
+                      onChanged: (v) =>
+                          _update(s.copyWith(showWeakNarrations: v)),
+                    ),
+                  ),
+                  _hint('اذکار و دعاهایی که سندشان ضعیف است با برچسب «ضعیف» نشان داده می‌شوند.'),
+                ],
+              ),
               const SizedBox(height: Space.xl),
               Center(
                 child: TextButton.icon(

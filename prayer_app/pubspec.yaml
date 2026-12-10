@@ -68,6 +68,7 @@ flutter:
     - assets/hadith.json
     - assets/schedule.json
     - assets/quran_juz.json
+    - assets/moments.json
     - assets/alamal/
 
   fonts:

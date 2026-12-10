@@ -39,6 +39,7 @@ class _HomeTabState extends State<HomeTab> {
         catalog: session.catalog,
         repository: session.repository,
         city: session.city,
+        store: session.store,
         scrollController: _scroll,
         initialThemeMode: session.settings.value.themeMode,
         onThemeChanged: (mode) => session.settings.update(
