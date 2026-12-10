@@ -96,7 +96,7 @@ class HttpIslamicDataRepository implements IslamicDataRepository {
   }) async {
     try {
       final url = Uri.parse(
-        'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,wind_speed_10m',
+        'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,wind_speed_10m,is_day',
       );
       final res = await _client.get(url).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
@@ -105,6 +105,7 @@ class HttpIslamicDataRepository implements IslamicDataRepository {
         return {
           'temp': (cur['temperature_2m'] as num).toDouble(),
           'code': cur['weather_code'] as int,
+          if (cur['is_day'] is num) 'day': cur['is_day'] != 0,
           if (cur['wind_speed_10m'] is num)
             'wind': (cur['wind_speed_10m'] as num).toDouble(),
         };

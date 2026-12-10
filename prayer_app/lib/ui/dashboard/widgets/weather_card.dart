@@ -38,7 +38,7 @@ class WeatherCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             IconBadge(
-              icon: weather != null ? weatherSfIcon(weather!['code'] as int) : CupertinoIcons.cloud_sun_fill,
+              icon: weather != null ? weatherSfIcon(weather!['code'] as int, isDay: weather!['day'] != false) : CupertinoIcons.cloud_sun_fill,
               color: c.accent,
               isDark: isDark,
               size: 40,
@@ -70,7 +70,7 @@ class WeatherCard extends StatelessWidget {
                   const SizedBox(height: Space.xs + 2),
                   Text(
                     weather != null
-                        ? '${faDigits('${weather!['temp'].round()}')}° سانتی‌گراد • ${weatherDesc(weather!['code'] as int)}'
+                        ? '${faDigits('${weather!['temp'].round()}')}° سانتی‌گراد • ${weatherDesc(weather!['code'] as int, isDay: weather!['day'] != false)}'
                         : (isLoadingWeather
                             ? 'در حال به‌روزرسانی...'
                             : (weatherError.isNotEmpty ? weatherError : 'در حال دریافت اطلاعات')),

@@ -2,6 +2,21 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-10 — M3 Quran audio
+- Playback outlives the reader: `ui/quran/mini_player.dart` sits above the bottom bar (under
+  the content beside the rail); tap opens the reader at the recited ayah (QRN-12, J3).
+- Lock screen / notification / web Media Session via `audio_service` (`data/media_controls.dart`,
+  started lazily on first play; tests use `NoMediaControls`). `audio_session` speech config;
+  iOS `UIBackgroundModes: audio`. No Android folder yet (QRN-13).
+- Offline surahs (QRN-15): `data/audio_downloads.dart` saves files as blobs
+  (`audio.{reciter}.{SSS}{AAA}`, `.done` marker last), BlobStore gained `writeBytes` /
+  `playableUri` (web object URL, native file URI). Download/cancel/delete in the ⋯ sheet.
+- Whole-surah reciter (Minshawi with children) has no timings: `SurahTimeline` estimates the
+  ayah from text length; label «حدود آیهٔ n», reader follows it, tapping an ayah seeks there.
+- Web: `JustAudioEngine.play` stops before `setUrl` (a completed player replayed the old file).
+- Weather: `is_day` from Open-Meteo; no «آفتابی»/sun icon at night.
+- Pending: selectable Quran fonts (Sahel, Vazir, others) need font downloads approved.
+
 ## 2026-12-10 — M2 Quran reading
 - Only the Arabic ships (D-13): `assets/quran/quran.json` + `meta.json` from Tanzil via
   `tool/build_quran_assets.py` (inputs in `tool/sources/`, git-ignored). Font: Amiri Quran.

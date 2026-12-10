@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import '../core/quran/quran.dart';
 import '../core/quran/recitation.dart';
+import '../data/audio_downloads.dart';
 import '../data/audio_engine.dart';
 import '../data/kv_store.dart';
+import '../data/media_controls.dart';
 
 enum PlayerState { idle, loading, playing, paused, waiting }
 
@@ -16,19 +18,100 @@ class RecitationSession extends ChangeNotifier {
 
   final AudioEngine Function() _engineFactory;
   final Future<KeyValueStore> Function() _store;
+  final MediaControls _media;
+  final AudioDownloads? _downloads;
+  final QuranText? Function()? _text;
 
   RecitationSession({
     required AudioEngine Function() engine,
     required Future<KeyValueStore> Function() store,
-  }) : _engineFactory = engine,
-       _store = store;
+    MediaControls media = const NoMediaControls(),
+    AudioDownloads? downloads,
+    QuranText? Function()? text,
+  }) : _text = text,
+       _engineFactory = engine,
+       _store = store,
+       _media = media,
+       _downloads = downloads {
+    _media.attach(_onCommand);
+  }
+
+  /// The lock screen and Media Session follow every change (QRN-13).
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    final c = clip, meta = _meta;
+    _media.show(
+      !active || c == null || meta == null
+          ? null
+          : NowPlaying(
+              id: c.url.toString(),
+              title: label!,
+              artist: reciter.name,
+              playing: isPlaying,
+              loading: state == PlayerState.loading,
+            ),
+    );
+  }
+
+  void _onCommand(MediaCommand c) {
+    switch (c) {
+      case MediaCommand.play:
+        if (state == PlayerState.paused) togglePause();
+      case MediaCommand.pause:
+        if (isPlaying) togglePause();
+      case MediaCommand.next:
+        skip(1);
+      case MediaCommand.previous:
+        skip(-1);
+      case MediaCommand.stop:
+        stop();
+    }
+  }
 
   AudioEngine? _engine;
   StreamSubscription<void>? _sub;
+  StreamSubscription<Duration>? _positionSub;
   AudioEngine get _audio {
     final e = _engine ??= _engineFactory();
     _sub ??= e.completed.listen((_) => _onCompleted());
+    _positionSub ??= e.position.listen(_onPosition);
     return e;
+  }
+
+  /// For a whole-surah recording: the ayah estimated from the position.
+  int? estimatedAyah;
+  SurahTimeline? _timeline;
+  int? _timelineSurah;
+
+  void _onPosition(Duration at) {
+    final c = clip, total = _engine?.duration;
+    if (c == null || !c.wholeSurah || total == null || total == Duration.zero) {
+      return;
+    }
+    final timeline = _timelineFor(c.ref.surah);
+    if (timeline == null) return;
+    final ayah = timeline.ayahAt(at.inMilliseconds / total.inMilliseconds);
+    if (ayah == estimatedAyah) return;
+    estimatedAyah = ayah;
+    notifyListeners();
+  }
+
+  SurahTimeline? _timelineFor(int surah) {
+    if (_timelineSurah != surah) {
+      final text = _text?.call();
+      if (text == null) return null;
+      _timeline = SurahTimeline.of(text, surah);
+      _timelineSurah = surah;
+    }
+    return _timeline;
+  }
+
+  /// «سورهٔ X · آیهٔ n» for what is playing, or null when idle.
+  String? get label {
+    final c = clip, meta = _meta;
+    if (c == null || meta == null) return null;
+    return clipLabel(meta, c, estimated: estimatedAyah);
   }
 
   RecitationPrefs prefs = const RecitationPrefs();
@@ -36,6 +119,9 @@ class RecitationSession extends ChangeNotifier {
   String? error;
 
   QuranMeta? _meta;
+
+  /// The Quran metadata of the current recitation (surah names).
+  QuranMeta? get meta => _meta;
   Clip? clip;
   int _times = 0;
   Timer? _gap;
@@ -55,10 +141,15 @@ class RecitationSession extends ChangeNotifier {
       state == PlayerState.waiting;
 
   /// The ayah to highlight, when the reciter's audio follows ayahs.
-  AyahRef? get playingAyah =>
-      active && reciter.followsAyahs && clip != null && !clip!.isBismillah
-      ? clip!.ref
-      : null;
+  AyahRef? get playingAyah {
+    final c = clip;
+    if (!active || c == null || c.isBismillah) return null;
+    if (c.wholeSurah) {
+      final a = estimatedAyah;
+      return a == null ? null : AyahRef(c.ref.surah, a);
+    }
+    return c.ref;
+  }
 
   Future<void> loadPrefs() async {
     if (_loaded) return;
@@ -96,18 +187,37 @@ class RecitationSession extends ChangeNotifier {
     onlySurah = surahOnly ? from.surah : null;
     _gap?.cancel();
     _run++;
-    await _playClip(RecitationPlan(meta, reciter).start(from), times: 0);
+    final first = RecitationPlan(meta, reciter).start(from);
+    // A whole-surah recording starts near the tapped ayah (estimated).
+    var startAt = 0.0;
+    if (first.wholeSurah && from.ayah > 1) {
+      final t = _timelineFor(from.surah);
+      if (t != null) startAt = t.starts[from.ayah - 1];
+    }
+    await _playClip(first, times: 0, startAt: startAt);
+    if (startAt > 0 && clip == first) {
+      estimatedAyah = from.ayah;
+      notifyListeners();
+    }
   }
 
-  Future<void> _playClip(Clip c, {required int times}) async {
+  Future<void> _playClip(
+    Clip c, {
+    required int times,
+    double startAt = 0,
+  }) async {
     final run = _run;
     clip = c;
+    estimatedAyah = null;
     _times = times;
     error = null;
     state = PlayerState.loading;
     notifyListeners();
     try {
-      await _audio.play(c.url, speed: prefs.speed);
+      // A downloaded file plays before the network (QRN-15).
+      final local = await _downloads?.local(reciter.key, c.url);
+      if (run != _run) return;
+      await _audio.play(local ?? c.url, speed: prefs.speed, startAt: startAt);
       if (run != _run) return;
       state = PlayerState.playing;
     } catch (e) {
@@ -192,10 +302,77 @@ class RecitationSession extends ChangeNotifier {
     await _engine?.stop();
   }
 
+  // Offline surahs (QRN-15) -------------------------------------------------
+
+  /// Surahs downloaded per reciter key, once [loadDownloads] ran.
+  final Map<String, Set<int>> _saved = {};
+
+  /// Downloads running, by `reciter:surah`, with their progress (0..1).
+  final Map<String, double> downloading = {};
+  final Set<String> _cancel = {};
+  String? downloadError;
+
+  bool get canDownload => _downloads != null;
+
+  bool isDownloaded(int surah) => _saved[reciter.key]?.contains(surah) ?? false;
+  double? progressOf(int surah) => downloading['${reciter.key}:$surah'];
+
+  Future<void> loadDownloads() async {
+    final d = _downloads;
+    if (d == null || _saved.containsKey(reciter.key)) return;
+    _saved[reciter.key] = await d.surahs(reciter.key);
+    notifyListeners();
+  }
+
+  /// Saves [surah] for the current reciter.
+  Future<void> download(QuranMeta meta, int surah) async {
+    final d = _downloads;
+    final r = reciter;
+    final id = '${r.key}:$surah';
+    if (d == null || downloading.containsKey(id)) return;
+    downloadError = null;
+    downloading[id] = 0;
+    notifyListeners();
+    try {
+      await d.download(
+        r.key,
+        surah,
+        RecitationPlan(meta, r).files(surah),
+        onProgress: (p) {
+          if (!downloading.containsKey(id)) return;
+          downloading[id] = p;
+          notifyListeners();
+        },
+        cancelled: () => _cancel.contains(id),
+      );
+      (_saved[r.key] ??= {}).add(surah);
+    } on DownloadCancelled {
+      await d.delete(r.key, surah, RecitationPlan(meta, r).files(surah));
+    } catch (e) {
+      downloadError = 'دانلود کامل نشد. اتصال اینترنت را بررسی کنید.';
+    } finally {
+      _cancel.remove(id);
+      downloading.remove(id);
+      notifyListeners();
+    }
+  }
+
+  void cancelDownload(int surah) => _cancel.add('${reciter.key}:$surah');
+
+  Future<void> deleteDownload(QuranMeta meta, int surah) async {
+    final d = _downloads;
+    if (d == null) return;
+    final r = reciter;
+    await d.delete(r.key, surah, RecitationPlan(meta, r).files(surah));
+    _saved[r.key]?.remove(surah);
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _gap?.cancel();
     _sub?.cancel();
+    _positionSub?.cancel();
     _engine?.dispose();
     super.dispose();
   }

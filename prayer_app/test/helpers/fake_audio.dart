@@ -17,9 +17,12 @@ class FakeAudioEngine implements AudioEngine {
 
   Uri get last => played.last;
 
+  double startAt = 0;
+
   @override
-  Future<void> play(Uri url, {double speed = 1.0}) async {
+  Future<void> play(Uri url, {double speed = 1.0, double startAt = 0}) async {
     if (fail) throw Exception('offline');
+    this.startAt = startAt;
     played.add(url);
     this.speed = speed;
     paused = false;
@@ -42,6 +45,17 @@ class FakeAudioEngine implements AudioEngine {
 
   void finish() => _completed.add(null);
 
+  final _position = StreamController<Duration>.broadcast(sync: true);
+
   @override
-  void dispose() => _completed.close();
+  Stream<Duration> get position => _position.stream;
+
+  /// Moves the playback position to [at].
+  void at(Duration at) => _position.add(at);
+
+  @override
+  void dispose() {
+    _completed.close();
+    _position.close();
+  }
 }

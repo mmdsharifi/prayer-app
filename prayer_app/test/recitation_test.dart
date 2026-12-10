@@ -1,10 +1,18 @@
 // Spec 000 §5.2 Listening: reciters (QRN-10), playback order (QRN-11),
-// speed, repeat and pause (QRN-12), and errors (QRN-14).
+// speed, repeat and pause (QRN-12), lock-screen controls (QRN-13),
+// errors (QRN-14) and offline surahs (QRN-15).
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:prayer_app/app/recitation_session.dart';
 import 'package:prayer_app/core/quran/quran.dart';
 import 'package:prayer_app/core/quran/recitation.dart';
+import 'package:prayer_app/data/audio_downloads.dart';
+import 'package:prayer_app/data/blob/blob_store.dart';
 import 'package:prayer_app/data/kv_store.dart';
+import 'package:prayer_app/data/media_controls.dart';
 
 import 'helpers/fake_audio.dart';
 import 'helpers/quran_fakes.dart';
@@ -214,4 +222,226 @@ void main() {
       expect(audio.last.path, endsWith('/001001.mp3'));
     });
   });
+  group('QRN-13 lock-screen controls', () {
+    test(
+      'QRN-13 shows the surah, ayah and reciter; system commands drive it',
+      () async {
+        final audio = FakeAudioEngine();
+        final media = _FakeMedia();
+        final s = RecitationSession(
+          engine: () => audio,
+          store: () async => MemoryKeyValueStore(),
+          media: media,
+        );
+        addTearDown(s.dispose);
+        await s.play(meta, const AyahRef(1, 2));
+        expect(media.now?.title, 'سورهٔ فاتحه · آیهٔ ۲');
+        expect(media.now?.artist, ayman.name);
+        expect(media.now?.playing, isTrue);
+
+        media.send(MediaCommand.pause);
+        await Future<void>.delayed(Duration.zero);
+        expect(audio.paused, isTrue);
+        expect(media.now?.playing, isFalse);
+        media.send(MediaCommand.play);
+        await Future<void>.delayed(Duration.zero);
+        expect(audio.paused, isFalse);
+
+        media.send(MediaCommand.next);
+        await Future<void>.delayed(Duration.zero);
+        expect(audio.last.path, endsWith('/001003.mp3'));
+        expect(media.now?.title, 'سورهٔ فاتحه · آیهٔ ۳');
+        media.send(MediaCommand.previous);
+        await Future<void>.delayed(Duration.zero);
+        expect(audio.last.path, endsWith('/001002.mp3'));
+
+        media.send(MediaCommand.stop);
+        await Future<void>.delayed(Duration.zero);
+        expect(s.active, isFalse);
+        expect(media.now, isNull, reason: 'controls cleared');
+      },
+    );
+  });
+
+  group('QRN-15 offline surahs', () {
+    late List<Uri> fetched;
+    late bool failing;
+    late MemoryBlobStore blobs;
+    AudioDownloads downloads() => AudioDownloads(
+      blobs: Future.value(blobs),
+      client: MockClient((req) async {
+        fetched.add(req.url);
+        return failing
+            ? http.Response('', 404)
+            : http.Response.bytes(Uint8List.fromList([1, 2, 3]), 200);
+      }),
+    );
+    setUp(() {
+      fetched = [];
+      failing = false;
+      blobs = MemoryBlobStore();
+    });
+
+    test('QRN-15 a surah is its bismillah and ayahs, or one file', () {
+      final files = RecitationPlan(meta, ayman).files(108);
+      expect(files.map(Reciter.fileId), [
+        '001001',
+        '108001',
+        '108002',
+        '108003',
+      ]);
+      expect(RecitationPlan(meta, ayman).files(1), hasLength(7));
+      expect(
+        RecitationPlan(meta, ayman).files(9).first.path,
+        endsWith('/009001.mp3'),
+      );
+      expect(
+        RecitationPlan(meta, children).files(18).single.path,
+        endsWith('/018.mp3'),
+      );
+    });
+
+    test(
+      'QRN-15 download, play locally, delete; the bismillah stays while shared',
+      () async {
+        final d = downloads();
+        final progress = <double>[];
+        final r = ayman.key;
+        await d.download(
+          r,
+          108,
+          RecitationPlan(meta, ayman).files(108),
+          onProgress: progress.add,
+        );
+        expect(fetched, hasLength(4));
+        expect(progress.last, 1.0);
+        expect(await d.surahs(r), {108});
+        expect(
+          await d.local(r, ayman.ayahUrl(const AyahRef(108, 2))),
+          isNotNull,
+        );
+        expect(await d.local(r, ayman.ayahUrl(const AyahRef(2, 1))), isNull);
+
+        await d.download(r, 112, RecitationPlan(meta, ayman).files(112));
+        expect(
+          fetched,
+          hasLength(4 + 4),
+          reason: 'the bismillah is saved once',
+        );
+        await d.delete(r, 108, RecitationPlan(meta, ayman).files(108));
+        expect(await d.surahs(r), {112});
+        expect(await d.local(r, ayman.ayahUrl(const AyahRef(108, 2))), isNull);
+        expect(await d.local(r, ayman.ayahUrl(const AyahRef(1, 1))), isNotNull);
+        await d.delete(r, 112, RecitationPlan(meta, ayman).files(112));
+        expect(await blobs.keys(), isEmpty);
+      },
+    );
+
+    test('QRN-15 errors and cancel leave nothing marked downloaded', () async {
+      final d = downloads();
+      failing = true;
+      await expectLater(
+        d.download(ayman.key, 108, RecitationPlan(meta, ayman).files(108)),
+        throwsA(isA<http.ClientException>()),
+      );
+      expect(await d.surahs(ayman.key), isEmpty);
+      failing = false;
+      await expectLater(
+        d.download(
+          ayman.key,
+          2,
+          RecitationPlan(meta, ayman).files(2),
+          cancelled: () => fetched.length >= 8,
+        ),
+        throwsA(isA<DownloadCancelled>()),
+      );
+      expect(await d.surahs(ayman.key), isEmpty);
+      expect(fetched.length, lessThan(20));
+    });
+
+    test(
+      'QRN-15 the session downloads with progress and plays offline',
+      () async {
+        final audio = FakeAudioEngine();
+        final s = RecitationSession(
+          engine: () => audio,
+          store: () async => MemoryKeyValueStore(),
+          downloads: downloads(),
+        );
+        addTearDown(s.dispose);
+        await s.loadDownloads();
+        expect(s.isDownloaded(108), isFalse);
+        final run = s.download(meta, 108);
+        expect(s.progressOf(108), isNotNull);
+        await run;
+        expect(s.progressOf(108), isNull);
+        expect(s.isDownloaded(108), isTrue);
+        await s.play(meta, const AyahRef(108, 1), surahOnly: true);
+        expect(audio.last.scheme, 'memory', reason: 'the saved bismillah');
+        audio.finish();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(audio.last.toString(), 'memory:audio.ayman_suwaid.108001');
+
+        failing = true;
+        await s.download(meta, 2);
+        expect(s.downloadError, isNotNull);
+        expect(s.isDownloaded(2), isFalse);
+
+        await s.deleteDownload(meta, 108);
+        expect(s.isDownloaded(108), isFalse);
+        await s.play(meta, const AyahRef(108, 2));
+        expect(audio.last.scheme, 'https');
+      },
+    );
+  });
+  group('QRN-11 whole-surah follow', () {
+    test(
+      'QRN-11 a whole surah follows an estimated ayah by text length',
+      () async {
+        final text = (await fakeQuranRepository().text()).valueOrNull!;
+        final t = SurahTimeline.of(text, 108);
+        expect(t.starts, hasLength(3));
+        expect(t.starts.first, greaterThan(0), reason: 'the opening first');
+        expect(t.ayahAt(0), 1);
+        expect(t.ayahAt(0.99), 3);
+
+        final audio = FakeAudioEngine()
+          ..duration = const Duration(seconds: 100);
+        final s = RecitationSession(
+          engine: () => audio,
+          store: () async => MemoryKeyValueStore(),
+          text: () => text,
+        );
+        addTearDown(s.dispose);
+        await s.setPrefs(const RecitationPrefs(reciter: 'minshawi_children'));
+        await s.play(meta, const AyahRef(108, 1));
+        expect(s.playingAyah, isNull, reason: 'nothing estimated yet');
+        expect(s.label, 'سورهٔ کوثر');
+        audio.at(const Duration(seconds: 99));
+        expect(s.playingAyah, const AyahRef(108, 3));
+        expect(s.label, 'سورهٔ کوثر · حدود آیهٔ ۳');
+        audio.at(const Duration(seconds: 1));
+        expect(s.playingAyah, const AyahRef(108, 1));
+
+        // Tapping an ayah starts the recording near it.
+        await s.play(meta, const AyahRef(108, 3));
+        expect(audio.startAt, t.starts[2]);
+        expect(s.playingAyah, const AyahRef(108, 3));
+      },
+    );
+  });
+}
+
+class _FakeMedia implements MediaControls {
+  void Function(MediaCommand)? _on;
+  NowPlaying? now;
+
+  void send(MediaCommand c) => _on!(c);
+
+  @override
+  void attach(void Function(MediaCommand) onCommand) => _on = onCommand;
+
+  @override
+  void show(NowPlaying? now) => this.now = now;
 }

@@ -123,9 +123,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
   void dispose() {
     _highlightTimer?.cancel();
     _player.removeListener(_onPlayer);
-    // The player lives in the reader: leaving it ends the recitation.
-    final player = _player;
-    scheduleMicrotask(player.stop);
+    // Playback goes on; the shell's mini-player takes over (QRN-12).
     _scroll.dispose();
     super.dispose();
   }
@@ -580,78 +578,88 @@ class _AyahTileState extends State<_AyahTile> {
         behavior: HitTestBehavior.opaque,
         onLongPress: () => _actions(context),
         onSecondaryTap: () => _actions(context),
-        child: AnimatedContainer(
-          duration: m.duration,
-          curve: m.curve,
-          margin: const EdgeInsets.symmetric(
-            horizontal: Space.sm,
-            vertical: Space.xxs,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
-            vertical: Space.sm,
-          ),
-          decoration: BoxDecoration(
-            color: widget.highlighted ? c.ayahHighlight : Colors.transparent,
-            borderRadius: Radii.mdBr,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (q.meta!.sajdas.contains(r))
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    'سجده',
-                    style: AppText.micro.c(c.highlightStrong),
-                  ),
-                ),
-              // The ayah's own play button opens its first line (QRN-11).
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedContainer(
+              duration: m.duration,
+              curve: m.curve,
+              margin: const EdgeInsets.symmetric(
+                horizontal: Space.sm,
+                vertical: Space.xxs,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.sm,
+              ),
+              decoration: BoxDecoration(
+                color: widget.highlighted
+                    ? c.ayahHighlight
+                    : Colors.transparent,
+                borderRadius: Radii.mdBr,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  IconButton(
-                    key: ValueKey('ayahPlay-${r.surah}-${r.ayah}'),
-                    tooltip: widget.playing ? 'توقف' : 'پخش این آیه',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 36,
-                      height: 36,
+                  if (q.meta!.sajdas.contains(r))
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        'سجده',
+                        style: AppText.micro.c(c.highlightStrong),
+                      ),
                     ),
-                    onPressed: () => widget.onPlay(r),
-                    icon: Icon(
-                      widget.playing
-                          ? CupertinoIcons.pause_circle
-                          : CupertinoIcons.play_circle,
-                      size: 22,
-                      color: widget.playing ? c.accent : c.textMuted,
-                    ),
+                  // The ayah's own play button opens its first line (QRN-11).
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconButton(
+                        key: ValueKey('ayahPlay-${r.surah}-${r.ayah}'),
+                        tooltip: widget.playing ? 'توقف' : 'پخش این آیه',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
+                        onPressed: () => widget.onPlay(r),
+                        icon: Icon(
+                          widget.playing
+                              ? CupertinoIcons.pause_circle
+                              : CupertinoIcons.play_circle,
+                          size: 22,
+                          color: widget.playing ? c.accent : c.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(child: arabic),
+                    ],
                   ),
-                  const SizedBox(width: Space.xs),
-                  Expanded(child: arabic),
+                  // Room between the Arabic and what explains it.
+                  if (translation != null && translation.isNotEmpty) ...[
+                    const SizedBox(height: Space.md),
+                    Text(
+                      translation,
+                      key: ValueKey('translation-${r.surah}-${r.ayah}'),
+                      style: AppText.translation.c(c.textSecondary),
+                    ),
+                  ],
+                  if (note != null && note.isNotEmpty)
+                    Text(note, style: AppText.caption.c(c.textMuted)),
+                  if (tafsir != null) ...[
+                    const SizedBox(height: Space.md),
+                    _tafsirBlock(tafsir, c),
+                  ],
                 ],
               ),
-              // Room between the Arabic and what explains it.
-              if (translation != null && translation.isNotEmpty) ...[
-                const SizedBox(height: Space.md),
-                Text(
-                  translation,
-                  key: ValueKey('translation-${r.surah}-${r.ayah}'),
-                  style: AppText.translation.c(c.textSecondary),
-                ),
-              ],
-              if (note != null && note.isNotEmpty)
-                Text(note, style: AppText.caption.c(c.textMuted)),
-              if (tafsir != null) ...[
-                const SizedBox(height: Space.md),
-                _tafsirBlock(tafsir, c),
-              ],
-              Padding(
-                padding: const EdgeInsets.only(top: Space.sm),
-                child: Divider(height: 1, color: c.divider),
+            ),
+            // The divider sits outside the highlight, between ayahs.
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.sm + Space.md,
               ),
-            ],
-          ),
+              child: Divider(height: 1, color: c.divider),
+            ),
+          ],
         ),
       ),
     );

@@ -278,16 +278,24 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
   that surah alone (bismillah to its last ayah, then stops). Per-ayah playback highlights the
   current ayah and scrolls it into view, except within 3 s of the user scrolling. Whole-surah
   reciters play surah after surah without highlighting.
-- **QRN-12** (M2: the player docks under the reader and stops when the reader closes; on every tab
-  later.) The player shows the surah and ayah on a full-width first row (with the reciter,
-  and the speed and repeat when set), then previous/next ayah and play/pause. Its *more* sheet (⋯)
-  sets the reciter, speed (0.5/0.75/1/1.25), repeat each ayah (1/3/5/10)
+- **QRN-12** Playback goes on when the reader closes. In the reader the full player docks at the
+  bottom: the surah and ayah on a full-width first row (with the reciter, and the speed and repeat
+  when set), then previous/next ayah and play/pause. On every other screen a mini-player sits
+  above the tab bar (or at the foot of the content beside the rail) with the surah and ayah,
+  play/pause, next and close; tapping it opens the reader at the ayah being recited. The *more*
+  sheet (⋯) sets the reciter, speed (0.5/0.75/1/1.25), repeat each ayah (1/3/5/10)
   and *pause to repeat*: after each ayah, silence as long as the ayah, to recite it back.
   Settings are kept (`quran.audio`).
 - **QRN-13** Background audio and lock-screen controls on iOS and Android (`audio_service`), media
-  keys on desktop, and the Media Session API on web.
+  keys on desktop, and the Media Session API on web. The lock screen shows the surah and ayah as
+  the title and the reciter as the artist; play, pause, next, previous and stop drive the same
+  player. iOS declares the `audio` background mode.
 - **QRN-14** Network errors show inline retry (the player's message; play retries). They never
   crash the reader or block reading.
+- **QRN-15** Offline recitation: the *more* sheet downloads the current surah for the chosen reciter
+  (every ayah file plus the bismillah, or the one surah file), with progress and cancel, and deletes
+  it. Saved files live in blob storage (`audio.{reciter}.{SSS}{AAA}` / `audio.{reciter}.{SSS}`) and
+  play before the network; a surah plays offline once downloaded.
 
 ### 5.3 Quran data (QDATA)
 - **QDATA-01** All network access goes through `QuranRepository` (an abstract interface). Tests
@@ -743,7 +751,7 @@ earlier foundation.
 | **M0 Foundation** | engineering guidelines (§12) wired into CI, `go_router` shell (5 tabs, adaptive bar/rail), `KeyValueStore`, Motion patterns, new type tokens, spec-coverage script, `extract_alamal.py` + data tests | NAV-*, MOT-*, DATA-* | existing 218 tests green, empty tabs navigable on all widths |
 | **M1 Moment engine** | `moments.json`, engine, Home carousel, Friday/Duha/weather/after-prayer rules | MOM-* , HOME-01 | J1, J5, J7 |
 | **M2 Quran reading** | repository + fixtures, index, verses mode, translation, position resume, Home ayah deep link | QRN-01…07, QDATA-*, HOME-02 | J2, J8 |
-| **M3 Quran audio** | audio engine, 5 reciters, ayah highlight sync, mini-player, background audio | QRN-10…14 | J3 |
+| **M3 Quran audio** | audio engine, 5 reciters, ayah highlight sync, mini-player, background audio | QRN-10…15 | J3 |
 | **M4 Hadith + Bookmarks** | starter set, downloadable pack, storage, deferred import, search, daily hadith, unified bookmarks | HDT-*, BMK-*, HOME-03 | J4 |
 | **M5 Dhikr tab** | category merge, situation tiles, free tasbih | DHK-* | — |
 | **M6 Me + Muhasaba + Notifications** | review flow, history chart, settings move, local notifications | MHS-*, ME-*, SET-*, NTF-* | J6 |
@@ -773,7 +781,7 @@ earlier foundation.
 | **D-10** | Habit "streaks". | classic streaks / consistency % + grace day | **Consistency + grace day** (HAB-06), in the spirit of «أدومها وإن قلّ». |
 | **D-11** | Adhkar audio. No licensed per-item source exists (Appendix B). | permission for an existing set / our own recording / text-only first | **Text-only play-all first** (AZP-08), and seek permission for the Al-Duraihim set in parallel. |
 | **D-12** | Weak (da'if) adhkar and du'as. | hide / show labelled / show | **Hidden by default, labelled when shown** (MOM-27). |
-| **D-14** | Recitation audio. | stream per ayah (EveryAyah) / whole surahs (mp3quran) / bundle | **Stream**, per ayah where available (highlight, repeat). The children's teaching mushaf exists only as whole surahs without ayah timings, so it plays by surah (owner's choice, 2026-12-10). Offline surah downloads later. |
+| **D-14** | Recitation audio. | stream per ayah (EveryAyah) / whole surahs (mp3quran) / bundle | **Stream**, per ayah where available (highlight, repeat). The children's teaching mushaf exists only as whole surahs without ayah timings, so it plays by surah (owner's choice, 2026-12-10). Surahs can be downloaded per reciter for offline listening (QRN-15). |
 | **D-13** | What ships with the app. | bundle text + translation + tafsir / bundle Arabic only, download the rest | **Arabic only** (owner's decision, 2026-12-10). Translations and tafsirs are optional downloads from QuranEnc (QDATA-05), which keeps the install small and the packs current. |
 | **D-7** | Muhasaba day boundary. | midnight / maghrib | Midnight by default, maghrib as an option (MHS-06). |
 

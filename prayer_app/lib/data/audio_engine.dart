@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// Plays one clip at a time (QRN-05). Tests use a fake.
 abstract class AudioEngine {
-  /// Loads and plays [url]; completes when playback has started. Throws if
-  /// the clip can't be loaded.
-  Future<void> play(Uri url, {double speed = 1.0});
+  /// Loads and plays [url], from [startAt] of its length (0..1); completes
+  /// when playback has started. Throws if the clip can't be loaded.
+  Future<void> play(Uri url, {double speed = 1.0, double startAt = 0});
   Future<void> pause();
   Future<void> resume();
   Future<void> stop();
@@ -14,6 +15,9 @@ abstract class AudioEngine {
 
   /// Fires when the current clip reaches its end.
   Stream<void> get completed;
+
+  /// Playback position of the current clip.
+  Stream<Duration> get position;
 
   /// Length of the current clip, once known.
   Duration? get duration;
@@ -31,9 +35,24 @@ class JustAudioEngine implements AudioEngine {
     });
   }
 
+  bool _sessionReady = false;
+
+  /// Spoken audio that keeps playing in the background (QRN-13).
+  Future<void> _configureSession() async {
+    if (_sessionReady) return;
+    _sessionReady = true;
+    final session = await AudioSession.instance;
+    await session.configure(const AudioSessionConfiguration.speech());
+  }
+
   @override
-  Future<void> play(Uri url, {double speed = 1.0}) async {
-    await _player.setUrl(url.toString());
+  Future<void> play(Uri url, {double speed = 1.0, double startAt = 0}) async {
+    await _configureSession();
+    // Leave the finished clip first: on the web, play() on a completed
+    // player rewinds the old file, which could replay instead of [url].
+    await _player.stop();
+    final length = await _player.setUrl(url.toString());
+    if (startAt > 0 && length != null) await _player.seek(length * startAt);
     await _player.setSpeed(speed);
     // play() completes when playback stops, so don't await it.
     unawaited(_player.play());
@@ -53,6 +72,9 @@ class JustAudioEngine implements AudioEngine {
 
   @override
   Stream<void> get completed => _completed.stream;
+
+  @override
+  Stream<Duration> get position => _player.positionStream;
 
   @override
   Duration? get duration => _player.duration;

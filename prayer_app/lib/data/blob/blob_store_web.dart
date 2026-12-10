@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
@@ -35,6 +36,34 @@ class _CacheBlobStore implements BlobStore {
       ),
     );
     await cache.put(_url(key).toJS, res).toDart;
+  }
+
+  @override
+  Future<void> writeBytes(
+    String key,
+    Uint8List bytes, {
+    String type = 'audio/mpeg',
+  }) async {
+    final res = web.Response(
+      bytes.toJS,
+      web.ResponseInit(headers: web.Headers()..set('content-type', type)),
+    );
+    await cache.put(_url(key).toJS, res).toDart;
+  }
+
+  /// The last object URL handed out; revoked on the next, so only one
+  /// clip's bytes stay in memory.
+  String? _objectUrl;
+
+  @override
+  Future<Uri?> playableUri(String key) async {
+    final res = await cache.match(_url(key).toJS).toDart;
+    if (res == null) return null;
+    final blob = await res.blob().toDart;
+    if (_objectUrl case final old?) web.URL.revokeObjectURL(old);
+    final url = web.URL.createObjectURL(blob);
+    _objectUrl = url;
+    return Uri.parse(url);
   }
 
   @override

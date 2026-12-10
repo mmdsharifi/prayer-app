@@ -1,3 +1,4 @@
+import '../prayer_schedule.dart' show faDigits;
 import 'quran.dart';
 
 /// How a reciter's audio is split.
@@ -43,6 +44,10 @@ class Reciter {
 
   /// mp3quran names files SSS.mp3.
   Uri surahUrl(int surah) => Uri.parse('$base${_pad(surah)}.mp3');
+
+  /// The file name without `.mp3` (`018010`, `018`): the offline key (QRN-15).
+  static String fileId(Uri url) =>
+      url.pathSegments.last.replaceFirst(RegExp(r'\.mp3$'), '');
 
   static const _everyAyah = 'https://everyayah.com/data/';
 
@@ -167,11 +172,59 @@ class Clip {
   });
 }
 
+/// «سورهٔ X · آیهٔ n» for [clip] (QRN-12, QRN-13). For a whole surah,
+/// [estimated] is the ayah guessed from the playback position (QRN-11).
+String clipLabel(QuranMeta meta, Clip clip, {int? estimated}) {
+  final surah = 'سورهٔ ${meta.surah(clip.ref.surah).persian}';
+  if (clip.wholeSurah) {
+    return estimated == null
+        ? surah
+        : '$surah · حدود آیهٔ ${faDigits('$estimated')}';
+  }
+  if (clip.isBismillah) return '$surah · بسم‌الله';
+  return '$surah · آیهٔ ${faDigits('${clip.ref.ayah}')}';
+}
+
+/// Where each ayah starts in a whole-surah recording that has no timings,
+/// estimated from text length (QRN-11): the isti'adha and bismillah come
+/// first, then each ayah in proportion to its letters.
+class SurahTimeline {
+  static const _istiadha = 'اعوذ بالله من الشیطان الرجیم';
+  static final _marks = RegExp(r'[\u064B-\u0670\u06D6-\u06ED\u0640\s]');
+
+  /// Start of ayah i + 1, as a fraction of the recording.
+  final List<double> starts;
+  const SurahTimeline._(this.starts);
+
+  factory SurahTimeline.of(QuranText text, int surah) {
+    int weight(String s) => s.replaceAll(_marks, '').length;
+    final ayahs = text.surahs[surah - 1];
+    var t = weight(_istiadha) + weight(text.bismillah[surah - 1] ?? '');
+    final at = <int>[];
+    for (final a in ayahs) {
+      at.add(t);
+      t += weight(a);
+    }
+    return SurahTimeline._([for (final x in at) t == 0 ? 0 : x / t]);
+  }
+
+  /// The ayah (1-based) playing at [fraction] of the recording.
+  int ayahAt(double fraction) {
+    var i = 0;
+    while (i + 1 < starts.length && starts[i + 1] <= fraction) {
+      i++;
+    }
+    return i + 1;
+  }
+}
+
 /// What plays and in what order (pure; the player only runs it).
 class RecitationPlan {
   /// After the user scrolls, the reader waits this long before following
   /// the recited ayah again (QRN-11).
-  static const followPause = Duration(seconds: 3); // Timer-like wait, not motion
+  static const followPause = Duration(
+    seconds: 3,
+  ); // Timer-like wait, not motion
 
   final QuranMeta meta;
   final Reciter reciter;
@@ -232,6 +285,18 @@ class RecitationPlan {
     }
     return _nextAyah(r) ??
         (r.surah < meta.surahs.length ? AyahRef(r.surah + 1, 1) : null);
+  }
+
+  /// Every file [surah] needs offline (QRN-15): the surah file, or the
+  /// bismillah (as [start] plays it) and then each ayah.
+  List<Uri> files(int surah) {
+    if (!reciter.followsAyahs) return [reciter.surahUrl(surah)];
+    final first = start(AyahRef(surah, 1));
+    return [
+      if (first.isBismillah) first.url,
+      for (var a = 1; a <= meta.surah(surah).ayahCount; a++)
+        reciter.ayahUrl(AyahRef(surah, a)),
+    ];
   }
 
   AyahRef? _nextAyah(AyahRef r) => r.ayah < meta.surah(r.surah).ayahCount

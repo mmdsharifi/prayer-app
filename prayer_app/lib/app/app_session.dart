@@ -8,7 +8,9 @@ import '../core/prayer_data.dart';
 import '../core/prayer_schedule.dart';
 import '../core/theme_resolution.dart';
 import '../data/islamic_data_repository.dart';
+import '../data/audio_downloads.dart';
 import '../data/audio_engine.dart';
+import '../data/media_controls.dart';
 import '../data/kv_store.dart';
 import '../data/quran_repository.dart';
 import '../platform/desktop_integration.dart';
@@ -30,11 +32,15 @@ class AppSession extends ChangeNotifier {
     KeyValueStore? store,
     QuranRepository? quranRepository,
     AudioEngine Function()? audioEngine,
+    MediaControls? mediaControls,
+    AudioDownloads? audioDownloads,
   }) : repository = repository ?? HttpIslamicDataRepository(),
        settings = settings ?? SettingsController(),
        _store = store,
        _quranRepository = quranRepository,
-       _audioEngine = audioEngine ?? JustAudioEngine.new {
+       _audioEngine = audioEngine ?? JustAudioEngine.new,
+       _mediaControls = mediaControls ?? const NoMediaControls(),
+       _audioDownloads = audioDownloads {
     this.settings.addListener(_onSettingsChanged);
   }
 
@@ -46,6 +52,8 @@ class AppSession extends ChangeNotifier {
 
   final QuranRepository? _quranRepository;
   final AudioEngine Function() _audioEngine;
+  final MediaControls _mediaControls;
+  final AudioDownloads? _audioDownloads;
 
   /// Quran text, packs and reading position; loads on first use (not at
   /// startup, spec 000 §12.2).
@@ -57,6 +65,9 @@ class AppSession extends ChangeNotifier {
   /// Recitation playback; the audio player is created on first play.
   late final RecitationSession recitation = RecitationSession(
     engine: _audioEngine,
+    media: _mediaControls,
+    text: () => quran.text,
+    downloads: _audioDownloads ?? AudioDownloads(),
     store: () async => _store ??= await _openStore(),
   );
 

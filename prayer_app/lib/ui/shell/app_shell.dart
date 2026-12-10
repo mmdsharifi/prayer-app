@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_session.dart';
 import '../design/design_system.dart';
+import '../quran/mini_player.dart';
 
 /// One primary destination (spec 000 §3).
 class ShellDestination {
@@ -121,6 +122,10 @@ class _AppShellState extends State<AppShell> {
     final width = MediaQuery.sizeOf(context).width;
 
     final body = TabReselectScope(bus: _reselect, child: shell);
+    final mini = MiniPlayer(
+      player: AppScope.of(context).recitation,
+      isDark: isDark,
+    );
 
     // Back at a tab root goes Home first, then leaves the app (NAV-05).
     return PopScope(
@@ -137,10 +142,16 @@ class _AppShellState extends State<AppShell> {
                   backgroundColor: Colors.transparent,
                   extendBody: true,
                   body: body,
-                  bottomNavigationBar: _GlassBottomBar(
-                    isDark: isDark,
-                    index: shell.currentIndex,
-                    onSelect: _onSelect,
+                  bottomNavigationBar: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      mini,
+                      _GlassBottomBar(
+                        isDark: isDark,
+                        index: shell.currentIndex,
+                        onSelect: _onSelect,
+                      ),
+                    ],
                   ),
                 )
               : Scaffold(
@@ -153,7 +164,14 @@ class _AppShellState extends State<AppShell> {
                         index: shell.currentIndex,
                         onSelect: _onSelect,
                       ),
-                      Expanded(child: body),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Expanded(child: body),
+                            SafeArea(top: false, child: mini),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -198,7 +216,9 @@ class _GlassBottomBar extends StatelessWidget {
               (s) => _withAppFont(
                 context,
                 AppText.caption.c(
-                  s.contains(WidgetState.selected) ? c.textPrimary : c.textMuted,
+                  s.contains(WidgetState.selected)
+                      ? c.textPrimary
+                      : c.textMuted,
                 ),
               ),
             ),
@@ -258,8 +278,14 @@ class _GlassRail extends StatelessWidget {
               labelType: extended
                   ? NavigationRailLabelType.none
                   : NavigationRailLabelType.all,
-              selectedLabelTextStyle: _withAppFont(context, labelStyle.c(c.textPrimary)),
-              unselectedLabelTextStyle: _withAppFont(context, labelStyle.c(c.textMuted)),
+              selectedLabelTextStyle: _withAppFont(
+                context,
+                labelStyle.c(c.textPrimary),
+              ),
+              unselectedLabelTextStyle: _withAppFont(
+                context,
+                labelStyle.c(c.textMuted),
+              ),
               groupAlignment: -0.85,
               destinations: [
                 for (final d in shellDestinations)

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'app/app_router.dart';
 import 'app/app_session.dart';
 import 'data/islamic_data_repository.dart';
+import 'data/media_controls.dart';
 import 'ui/design/design_system.dart';
 
 class PrayerApp extends StatefulWidget {
@@ -20,8 +21,10 @@ class PrayerApp extends StatefulWidget {
 }
 
 class _PrayerAppState extends State<PrayerApp> {
-  late final AppSession _session = AppSession(repository: widget.repository)
-    ..load();
+  late final AppSession _session = AppSession(
+    repository: widget.repository,
+    mediaControls: AudioServiceControls(),
+  )..load();
   late final GoRouter _router = buildAppRouter(
     initialLocation: widget.initialLocation,
   );

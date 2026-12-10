@@ -2,16 +2,21 @@
 // HOME-02, and journeys J2 and J8.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:go_router/go_router.dart';
 import 'package:prayer_app/app/app_router.dart';
 import 'package:prayer_app/app/app_session.dart';
 import 'package:prayer_app/core/quran/quran.dart';
+import 'package:prayer_app/data/audio_downloads.dart';
 import 'package:prayer_app/data/blob/blob_store.dart';
 import 'package:prayer_app/data/islamic_data_repository.dart';
 import 'package:prayer_app/data/kv_store.dart';
 import 'package:prayer_app/data/quran_repository.dart';
 import 'package:prayer_app/ui/design/design_system.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:prayer_app/app/recitation_session.dart';
 
 import 'helpers/fake_audio.dart';
 import 'helpers/quran_fakes.dart';
@@ -55,16 +60,23 @@ Future<void> pumpApp(
   MemoryBlobStore? blobs,
   MemoryKeyValueStore? store,
   Future<void> Function(AppSession s)? before,
+  Size size = const Size(1280, 1600),
 }) async {
   // Desktop width: Home's times bar only fits wide in the test font (§9.4
   // checks 375 px in the browser).
-  tester.view.physicalSize = const Size(1280, 1600);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   _audio = FakeAudioEngine();
   _session = AppSession(
     audioEngine: () => _audio,
+    audioDownloads: AudioDownloads(
+      blobs: Future.value(MemoryBlobStore()),
+      client: MockClient(
+        (_) async => http.Response.bytes(const [1, 2, 3], 200),
+      ),
+    ),
     repository: const AssetIslamicDataRepository(),
     store: store ?? MemoryKeyValueStore(),
     quranRepository: fakeQuranRepository(
@@ -532,47 +544,151 @@ void main() {
       },
     );
 
-    testWidgets('QRN-12 the player: speed, reciter, stop; leaving stops it', (
-      tester,
-    ) async {
-      await pumpApp(tester, location: '/quran/18/10');
-      await tester.tap(find.byKey(const ValueKey('quranPlay')));
-      await tester.pumpAndSettle();
-      expect(_audio.last.path, endsWith('/018010.mp3'));
+    testWidgets(
+      'QRN-12 the player: speed, reciter, stop; leaving keeps it playing',
+      (tester) async {
+        await pumpApp(tester, location: '/quran/18/10');
+        await tester.tap(find.byKey(const ValueKey('quranPlay')));
+        await tester.pumpAndSettle();
+        expect(_audio.last.path, endsWith('/018010.mp3'));
 
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('playerWhere'))).data,
-        'سورهٔ کهف · آیهٔ ۱۰',
-      );
-      // Speed lives in the more sheet.
-      await tester.tap(find.byKey(const ValueKey('playerSettings')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('recitationSheet')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('speed-1.25')));
-      await tester.pumpAndSettle();
-      expect(_audio.speed, 1.25);
-      await tester.tap(find.byKey(const ValueKey('reciter-minshawi_children')));
-      await tester.pumpAndSettle();
-      expect(
-        _audio.last.toString(),
-        'https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/018.mp3',
-      );
-      expect(_session.recitation.playingAyah, isNull, reason: 'whole surah');
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.byKey(const ValueKey('playerWhere'))).data,
+          'سورهٔ کهف · آیهٔ ۱۰',
+        );
+        // Speed lives in the more sheet.
+        await tester.tap(find.byKey(const ValueKey('playerSettings')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('recitationSheet')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('speed-1.25')));
+        await tester.pumpAndSettle();
+        expect(_audio.speed, 1.25);
+        await tester.tap(
+          find.byKey(const ValueKey('reciter-minshawi_children')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          _audio.last.toString(),
+          'https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/018.mp3',
+        );
+        // A whole surah resumes near 18:10, an estimate.
+        expect(_audio.startAt, greaterThan(0));
+        expect(_session.recitation.playingAyah, const AyahRef(18, 10));
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('playerStop')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('quranPlayer')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('playerStop')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('quranPlayer')), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('quranPlay')));
-      await tester.pumpAndSettle();
-      final stops = _audio.stops;
-      _router.pop();
-      await tester.pumpAndSettle();
-      expect(_session.recitation.active, isFalse);
-      expect(_audio.stops, stops + 1);
-    });
+        await tester.tap(find.byKey(const ValueKey('quranPlay')));
+        await tester.pumpAndSettle();
+        final stops = _audio.stops;
+        _router.pop();
+        await tester.pumpAndSettle();
+        expect(_session.recitation.isPlaying, isTrue);
+        expect(_audio.stops, stops, reason: 'leaving the reader keeps playing');
+        expect(find.byKey(const ValueKey('miniPlayer')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'J3 QRN-12 play al-Fatiha, switch to Hadith, keep playing, pause from the mini-player',
+      (tester) async {
+        // A phone: the mini-player sits above the bottom bar.
+        await pumpApp(
+          tester,
+          location: '/quran/1/1',
+          size: const Size(390, 844),
+        );
+        await tester.tap(find.byKey(const ValueKey('quranPlay')));
+        await tester.pumpAndSettle();
+        expect(_audio.last.path, endsWith('/001001.mp3'));
+        _audio.finish();
+        await tester.pumpAndSettle();
+        expect(_audio.last.path, endsWith('/001002.mp3'));
+
+        _router.pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('nav-3')));
+        await tester.pumpAndSettle();
+        expect(_path(), '/hadith');
+        expect(_session.recitation.isPlaying, isTrue);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('miniPlayerWhere')))
+              .data,
+          'سورهٔ فاتحه · آیهٔ ۲',
+        );
+
+        await tester.tap(find.byKey(const ValueKey('miniPlayerToggle')));
+        await tester.pumpAndSettle();
+        expect(_audio.paused, isTrue);
+        expect(_session.recitation.state, PlayerState.paused);
+
+        await tester.tap(find.byKey(const ValueKey('miniPlayerNext')));
+        await tester.pumpAndSettle();
+        expect(_audio.last.path, endsWith('/001003.mp3'));
+
+        // Tapping it opens the reader at the recited ayah.
+        await tester.tap(find.byKey(const ValueKey('miniPlayerWhere')));
+        await tester.pumpAndSettle();
+        expect(_path(), '/quran/1/3');
+        expect(find.byKey(const ValueKey('quranPlayer')), findsOneWidget);
+
+        _router.pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('miniPlayerClose')));
+        await tester.pumpAndSettle();
+        expect(_session.recitation.active, isFalse);
+        expect(find.byKey(const ValueKey('miniPlayer')), findsNothing);
+      },
+    );
+    testWidgets(
+      'QRN-15 the more sheet downloads the surah, then plays it offline',
+      (tester) async {
+        await pumpApp(tester, location: '/quran/108/1');
+        await tester.tap(find.byKey(const ValueKey('ayahPlay-108-2')));
+        await tester.pumpAndSettle();
+        expect(_audio.last.scheme, 'https');
+        await tester.tap(find.byKey(const ValueKey('playerSettings')));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('audioDownload')),
+          200,
+          scrollable: find.descendant(
+            of: find.byKey(const ValueKey('recitationSheet')),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.tap(find.byKey(const ValueKey('audioDownload')));
+        for (
+          var i = 0;
+          i < 50 && _session.recitation.progressOf(108) != null;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('audioDelete')), findsOneWidget);
+        expect(_session.recitation.isDownloaded(108), isTrue);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('playerNext')));
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(_audio.last.toString(), 'memory:audio.ayman_suwaid.108003');
+      },
+    );
   });
 }
 

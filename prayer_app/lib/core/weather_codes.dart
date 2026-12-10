@@ -1,8 +1,13 @@
 import 'package:flutter/cupertino.dart';
 
-IconData weatherSfIcon(int code) {
-  if (code == 0) return CupertinoIcons.sun_max_fill;
-  if (code <= 3) return CupertinoIcons.cloud_sun_fill;
+/// [isDay] is Open-Meteo's `is_day`: no sun at night.
+IconData weatherSfIcon(int code, {bool isDay = true}) {
+  if (code == 0) {
+    return isDay ? CupertinoIcons.sun_max_fill : CupertinoIcons.moon_stars_fill;
+  }
+  if (code <= 3) {
+    return isDay ? CupertinoIcons.cloud_sun_fill : CupertinoIcons.cloud_moon_fill;
+  }
   if (code <= 48) return CupertinoIcons.cloud_fog_fill;
   if (code <= 57) return CupertinoIcons.cloud_drizzle_fill;
   if (code <= 67) return CupertinoIcons.cloud_rain_fill;
@@ -12,8 +17,8 @@ IconData weatherSfIcon(int code) {
   return CupertinoIcons.cloud_bolt_rain_fill;
 }
 
-String weatherDesc(int code) {
-  if (code == 0) return 'صاف و آفتابی';
+String weatherDesc(int code, {bool isDay = true}) {
+  if (code == 0) return isDay ? 'صاف و آفتابی' : 'صاف';
   if (code <= 3) return 'نیمه‌ابری';
   if (code <= 48) return 'مه‌آلود';
   if (code <= 57) return 'باران ملایم';

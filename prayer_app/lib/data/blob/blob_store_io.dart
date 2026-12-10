@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -35,6 +36,23 @@ class _FileBlobStore implements BlobStore {
     final tmp = File('${_file(key).path}.tmp');
     await tmp.writeAsString(value, flush: true);
     await tmp.rename(_file(key).path);
+  }
+
+  @override
+  Future<void> writeBytes(
+    String key,
+    Uint8List bytes, {
+    String type = 'audio/mpeg',
+  }) async {
+    final tmp = File('${_file(key).path}.tmp');
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(_file(key).path);
+  }
+
+  @override
+  Future<Uri?> playableUri(String key) async {
+    final f = _file(key);
+    return await f.exists() ? f.uri : null;
   }
 
   @override

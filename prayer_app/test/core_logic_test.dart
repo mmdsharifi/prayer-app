@@ -22,6 +22,12 @@ void main() {
       expect(weatherSfIcon(999), CupertinoIcons.cloud_bolt_rain_fill);
     });
 
+    test('no sun at night', () {
+      expect(weatherDesc(0, isDay: false), 'صاف');
+      expect(weatherSfIcon(0, isDay: false), CupertinoIcons.moon_stars_fill);
+      expect(weatherSfIcon(2, isDay: false), CupertinoIcons.cloud_moon_fill);
+    });
+
     test('weatherSfIcon maps ranges', () {
       expect(weatherSfIcon(0), CupertinoIcons.sun_max_fill);
       expect(weatherSfIcon(1), CupertinoIcons.cloud_sun_fill);
