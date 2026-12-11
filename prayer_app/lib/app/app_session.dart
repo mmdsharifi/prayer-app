@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../core/app_settings.dart';
+import '../core/bookmarks.dart';
 import '../core/prayer_cities.dart';
 import '../core/prayer_data.dart';
 import '../core/prayer_schedule.dart';
@@ -11,10 +12,12 @@ import '../data/islamic_data_repository.dart';
 import '../data/audio_downloads.dart';
 import '../data/audio_engine.dart';
 import '../data/font_downloads.dart';
+import '../data/hadith_repository.dart';
 import '../data/media_controls.dart';
 import '../data/kv_store.dart';
 import '../data/quran_repository.dart';
 import '../platform/desktop_integration.dart';
+import 'hadith_session.dart';
 import 'quran_session.dart';
 import 'recitation_session.dart';
 
@@ -36,6 +39,7 @@ class AppSession extends ChangeNotifier {
     MediaControls? mediaControls,
     AudioDownloads? audioDownloads,
     FontDownloads? fontDownloads,
+    HadithRepository? hadithRepository,
   }) : repository = repository ?? HttpIslamicDataRepository(),
        settings = settings ?? SettingsController(),
        _store = store,
@@ -43,7 +47,8 @@ class AppSession extends ChangeNotifier {
        _audioEngine = audioEngine ?? JustAudioEngine.new,
        _mediaControls = mediaControls ?? const NoMediaControls(),
        _audioDownloads = audioDownloads,
-       _fontDownloads = fontDownloads {
+       _fontDownloads = fontDownloads,
+       _hadithRepository = hadithRepository {
     this.settings.addListener(_onSettingsChanged);
   }
 
@@ -58,6 +63,7 @@ class AppSession extends ChangeNotifier {
   final MediaControls _mediaControls;
   final AudioDownloads? _audioDownloads;
   final FontDownloads? _fontDownloads;
+  final HadithRepository? _hadithRepository;
 
   /// Quran text, packs and reading position; loads on first use (not at
   /// startup, spec 000 §12.2).
@@ -74,6 +80,17 @@ class AppSession extends ChangeNotifier {
     text: () => quran.text,
     downloads: _audioDownloads ?? AudioDownloads(),
     store: () async => _store ??= await _openStore(),
+  );
+
+  /// Hadith starter set, pack and search (HDT-*); loads on first use.
+  late final HadithSession hadith = HadithSession(
+    _hadithRepository ??
+        HadithRepository(store: () async => _store ??= await _openStore()),
+  );
+
+  /// Saved ayahs, dhikrs, hadiths and moments (BMK-01); loads on first use.
+  late final BookmarkStore bookmarks = BookmarkStore(
+    () async => _store ??= await _openStore(),
   );
 
   /// Bundled content as loaded; [data] is it with the chosen city's table and
@@ -203,6 +220,8 @@ class AppSession extends ChangeNotifier {
     settings.dispose();
     quran.dispose();
     recitation.dispose();
+    bookmarks.dispose();
+    hadith.dispose();
     super.dispose();
   }
 }
@@ -219,4 +238,8 @@ class AppScope extends InheritedNotifier<AppSession> {
   /// Without subscribing to changes (for callbacks).
   static AppSession read(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Null outside the app (widget tests of a single component).
+  static AppSession? maybeRead(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
 }

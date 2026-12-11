@@ -77,8 +77,8 @@ class MeTab extends StatelessWidget {
                   'meBookmarks',
                   CupertinoIcons.bookmark,
                   'نشان‌شده‌ها',
-                  'به‌زودی · M4',
-                  null,
+                  'آیه‌ها، ذکرها و حدیث‌های ذخیره‌شده',
+                  () => context.go('/me/bookmarks'),
                 ),
                 row(
                   'meHabits',

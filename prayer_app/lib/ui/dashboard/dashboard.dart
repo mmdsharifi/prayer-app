@@ -64,6 +64,9 @@ class Dashboard extends StatefulWidget {
   /// *Continue reading* (QRN-04), shown after the Moment carousel (HOME-01).
   final Widget? continueReading;
 
+  /// Home's daily hadith (HDT-04); replaces the legacy card when given.
+  final Widget? dailyHadith;
+
   /// Opens the Quran reader at an ayah (HOME-02).
   final ValueChanged<AyahRef>? onOpenAyah;
 
@@ -72,6 +75,7 @@ class Dashboard extends StatefulWidget {
     required this.data,
     required this.now,
     this.continueReading,
+    this.dailyHadith,
     this.onOpenAyah,
     this.onRefresh,
     this.initialThemeMode,
@@ -430,7 +434,8 @@ class _DashboardState extends State<Dashboard> {
       key: _todayKey,
       child: TodayCard(schedule: schedule, now: widget.now, isDark: isDark),
     );
-    final hadithCard = HadithCard(data: widget.data, now: widget.now, isDark: isDark);
+    final hadithCard = widget.dailyHadith ??
+        HadithCard(data: widget.data, now: widget.now, isDark: isDark);
     final sunanCard = SunanCard(sunan: schedule.sunan, isDark: isDark);
     final quranCard = QuranJuzCard(
       data: widget.data,

@@ -2,6 +2,9 @@
 """Extracts reference data from the Alamal HTML into versioned assets.
 
     python3 -I tool/extract_alamal.py <alamal.html>
+    python3 -I tool/extract_alamal.py --starter-from-packs
+
+The second form rebuilds only hadith_starter.json from the committed packs.
 
 The HTML is a *data* source only (spec 000 §2.3); nothing visual is taken.
 Writes (and only writes) to:
@@ -34,7 +37,31 @@ CATEGORIES = [
     ('sirah', 'سیرت و تاریخ'),
     ('fadail', 'فضائل و آداب'),
 ]
-STARTER_PER_CATEGORY = 9
+STARTER_PER_CATEGORY = 8
+# Sub-topics the daily hadith prefers on their days (HDT-04); the starter
+# carries a few of each so the preference works before any download.
+STARTER_TOPICS = ('jumuah', 'ramadan', 'hajj')
+STARTER_PER_TOPIC = 3
+STARTER_FIELDS = ('id', 'cat', 'sub', 'title', 'ar', 'fa', 'grade', 'takhrij')
+
+
+def _sahih_shortest(items):
+    sahih = [h for h in items if h['fa'] and h['grade'].startswith('صحیح')]
+    return sorted(sahih, key=lambda h: (len(h['fa']), h['id']))
+
+
+def build_starter(corpus):
+    """The shortest sahih items per category, plus a few per daily topic."""
+    picked = []
+    for cat, _ in CATEGORIES:
+        picked += _sahih_shortest(h for h in corpus if h['cat'] == cat)[:STARTER_PER_CATEGORY]
+    ids = {h['id'] for h in picked}
+    for topic in STARTER_TOPICS:
+        extra = [h for h in _sahih_shortest(h for h in corpus if h['sub'] == topic) if h['id'] not in ids]
+        for h in extra[:STARTER_PER_TOPIC]:
+            picked.append(h)
+            ids.add(h['id'])
+    return [{k: h[k] for k in STARTER_FIELDS} for h in picked]
 
 
 # ── JS literal parsing ──────────────────────────────────────────────────────
@@ -188,7 +215,19 @@ def hadith(h, legacy_id):
     return out
 
 
+def starter_from_packs():
+    corpus = []
+    for cat, _ in CATEGORIES:
+        with gzip.open(os.path.join(PACKS, f'{cat}.json.gz'), 'rt', encoding='utf-8') as f:
+            corpus += json.load(f)['items']
+    starter = build_starter(corpus)
+    write(os.path.join(ASSETS, 'hadith_starter.json'), dump({'version': VERSION, 'items': starter}))
+    print(f'starter {len(starter)}')
+
+
 def main():
+    if sys.argv[1:] == ['--starter-from-packs']:
+        return starter_from_packs()
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     with open(sys.argv[1], encoding='utf-8') as f:
@@ -259,7 +298,6 @@ def main():
     assert len(ids) == len(set(ids)), 'hadith ids must be unique'
 
     manifest = {'version': VERSION, 'total': len(corpus), 'files': []}
-    starter = []
     for cat, title in CATEGORIES:
         items = sorted((h for h in corpus if h['cat'] == cat), key=lambda h: h['id'])
         body = json.dumps(
@@ -278,25 +316,18 @@ def main():
             'bytes': len(packed),
             'sha256': hashlib.sha256(packed).hexdigest(),
         })
-        # Starter: the shortest sahih items with a Persian text, per category.
-        sahih = [h for h in items if h['fa'] and h['grade'].startswith('صحیح')]
-        sahih.sort(key=lambda h: (len(h['fa']), h['id']))
-        starter += [
-            {k: h[k] for k in ('id', 'cat', 'sub', 'title', 'ar', 'fa', 'grade', 'takhrij')}
-            for h in sahih[:STARTER_PER_CATEGORY]
-        ]
     assert sum(f['count'] for f in manifest['files']) == len(corpus), 'unknown category'
     write(os.path.join(PACKS, 'manifest.json'), dump(manifest))
     write(
         os.path.join(ASSETS, 'hadith_starter.json'),
-        dump({'version': VERSION, 'items': starter}),
+        dump({'version': VERSION, 'items': build_starter(corpus)}),
     )
 
     print(
         f'deeds {len(good)}+{len(sins)} · reciters {len(reciters)} · names {len(names)} · '
         f'kabaer {len(kabaer)} · dhikr categories {len(categories)} · '
         f'hadith {len(corpus)} in {len(manifest["files"])} packs '
-        f'({sum(f["bytes"] for f in manifest["files"]) / 1024:.0f} KB gz) · starter {len(starter)}'
+        f'({sum(f["bytes"] for f in manifest["files"]) / 1024:.0f} KB gz)'
     )
 
 

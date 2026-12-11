@@ -357,6 +357,9 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
     files are missing we show "Download again" instead of an error.
 - **HDT-07** First open stays fast: the hadith feature is a **deferred import** on web
   (`deferred as`), so its code isn't in the initial bundle either.
+  *(M4 note: the JS build splits it into its own part file; dart2wasm doesn't split deferred
+  libraries yet, so the wasm build still contains it. The import stays deferred so wasm picks it up
+  when the compiler supports it.)*
 - **HDT-02** Browse by the 7 categories and sub-topics. Full-text search over Persian and Arabic
   is normalised (ي/ی, ك/ک, ة/ه, alef forms, ZWNJ) and diacritics-insensitive, using an in-memory
   inverted index. The first results come back in < 100 ms after indexing. (Drift + SQLite FTS5 is
@@ -386,7 +389,9 @@ Inspired by the HTML's «محاسبه اعمال روزانه». Private, local 
   Settings.
 
 ### 5.7 Bookmarks (BMK)
-- **BMK-01** One store for ayahs, dhikrs, hadiths and moment cards: `{type, id, createdAt, note?}`.
+- **BMK-01** One store for ayahs, dhikrs, hadiths and moment cards: `{type, id, createdAt, note?}`,
+  plus a display snapshot (`label`, `detail?`) so the list renders offline without loading the
+  Quran text or a hadith pack.
 - **BMK-02** **Me → Bookmarks** has filter chips by type, newest first, and swipe or "…" to
   remove, with an undo snackbar.
 - **BMK-03** The bookmark toggle animates the same way everywhere (§6.3).

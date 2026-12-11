@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 
 import '../../core/moments/moment_engine.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
+import '../../core/bookmarks.dart';
 import '../design/design_system.dart';
+import '../widgets/bookmark_toggle.dart';
 import 'moment_carousel.dart';
 
 /// A Moment opened from Home (MOM-31): the full text, its source and grade,
@@ -69,6 +71,15 @@ class _MomentPageState extends State<MomentPage> {
           elevation: 0,
           title: Text(r.title, style: AppText.title.c(c.textPrimary)),
           iconTheme: IconThemeData(color: c.textPrimary),
+          actions: [
+            BookmarkToggle(
+              type: BookmarkType.moment,
+              id: r.id,
+              label: r.title,
+              detail: r.arabic,
+              color: c.textPrimary,
+            ),
+          ],
         ),
         body: SafeArea(
           child: Center(

@@ -5,6 +5,8 @@ import '../../core/azkar_controller.dart';
 import '../../core/dhikr_model.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../design/design_system.dart';
+import '../widgets/bookmark_toggle.dart';
+import '../../core/bookmarks.dart';
 import '../widgets/pressable_scale.dart';
 import 'azkar_formatters.dart';
 import 'azkar_story_view.dart' show AzkarStoryView;
@@ -169,7 +171,14 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    BookmarkToggle(
+                      type: BookmarkType.dhikr,
+                      id: dhikr.id,
+                      label: formatDhikrHeaderTitle(dhikr),
+                      detail: dhikr.arabic,
+                      color: c.textMuted,
+                      size: 18,
+                    ),
 
                     // Interactive Tap Counter Pill with Smooth Animated Counter Number
                     Container(

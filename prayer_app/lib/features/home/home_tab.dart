@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/app_router.dart' show loadHadithFeature;
 import '../../app/app_session.dart';
+import '../../core/hadith/hadith.dart';
+import '../../ui/hadith/hadith_widgets.dart';
 import '../../core/app_settings.dart';
 import '../../core/quran/quran.dart';
 import '../../ui/dashboard/dashboard.dart';
@@ -24,7 +27,10 @@ class _HomeTabState extends State<HomeTab> {
     super.initState();
     // Metadata and the reading position only, after the first frame (§12.2).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppScope.read(context).quran.loadLight();
+      if (!mounted) return;
+      final s = AppScope.read(context);
+      s.quran.loadLight();
+      s.hadith.loadLight(); // the starter set only (HDT-01)
     });
   }
 
@@ -53,7 +59,7 @@ class _HomeTabState extends State<HomeTab> {
       tab: 0,
       controller: _scroll,
       child: ListenableBuilder(
-        listenable: session.quran,
+        listenable: Listenable.merge([session.quran, session.hadith]),
         builder: (context, _) => Dashboard(
           data: data,
           now: AppClock.now(),
@@ -63,6 +69,7 @@ class _HomeTabState extends State<HomeTab> {
           city: session.city,
           store: session.store,
           continueReading: _continueReading(session),
+          dailyHadith: _dailyHadith(session),
           onOpenAyah: _openAyah,
           scrollController: _scroll,
           initialThemeMode: session.settings.value.themeMode,
@@ -72,6 +79,24 @@ class _HomeTabState extends State<HomeTab> {
           onRefresh: session.refresh,
         ),
       ),
+    );
+  }
+
+  /// HOME-03: the hadith feature is a deferred library (HDT-07); load it
+  /// before pushing so the Arabic text can fly into the detail page.
+  Future<void> _openHadith(Hadith h) async {
+    final router = GoRouter.of(context);
+    await loadHadithFeature();
+    router.push('/hadith/${h.id}');
+  }
+
+  Widget? _dailyHadith(AppSession session) {
+    final h = session.hadith.daily(AppClock.now());
+    if (h == null) return null;
+    return DailyHadithCard(
+      hadith: h,
+      isDark: session.isDark(context),
+      onTap: () => _openHadith(h),
     );
   }
 

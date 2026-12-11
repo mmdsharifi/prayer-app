@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_session.dart';
 import '../../app/quran_session.dart';
 import '../../app/recitation_session.dart';
+import '../../core/bookmarks.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../../core/quran/quran.dart';
 import '../../core/quran/quran_fonts.dart';
@@ -712,8 +713,10 @@ class _AyahTileState extends State<_AyahTile> {
     );
   }
 
-  /// QRN-05: play from here, copy and tafsir (bookmark and share later).
-  void _actions(BuildContext context) {
+  /// QRN-05: play from here, bookmark (BMK-01), copy and tafsir.
+  Future<void> _actions(BuildContext context) async {
+    await AppScope.read(context).bookmarks.load();
+    if (!context.mounted) return;
     final q = widget.quran;
     final r = widget.ref;
     final c = AppColors.of(widget.isDark);
@@ -735,6 +738,34 @@ class _AyahTileState extends State<_AyahTile> {
               onTap: () {
                 Navigator.pop(sheet);
                 widget.onPlay(r);
+              },
+            ),
+            Builder(
+              builder: (_) {
+                final marks = AppScope.read(context).bookmarks;
+                final id = '${r.surah}:${r.ayah}';
+                final on = marks.contains(BookmarkType.ayah, id);
+                return ListTile(
+                  key: const ValueKey('ayahBookmark'),
+                  leading: Icon(
+                    on ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+                    color: c.textPrimary,
+                  ),
+                  title: Text(
+                    on ? 'حذف نشان' : 'نشان کردن آیه',
+                    style: AppText.body.c(c.textPrimary),
+                  ),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    marks.toggle(
+                      BookmarkType.ayah,
+                      id,
+                      label: 'سورهٔ $name · آیهٔ ${faDigits('${r.ayah}')}',
+                      detail: q.text!.ayah(r),
+                    );
+                    Navigator.pop(sheet);
+                  },
+                );
               },
             ),
             ListTile(

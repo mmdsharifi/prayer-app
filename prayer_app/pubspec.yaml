@@ -41,6 +41,7 @@ dependencies:
   just_audio: ^0.10.6
   audio_service: ^0.18.19
   audio_session: ^0.2.4
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -52,7 +53,6 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  crypto: ^3.0.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -74,6 +74,7 @@ flutter:
     - assets/schedule.json
     - assets/quran_juz.json
     - assets/moments.json
+    - assets/alamal/hadith_starter.json
     - assets/quran/
     - assets/alamal/
 

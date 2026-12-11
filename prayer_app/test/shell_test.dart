@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:prayer_app/app/app_router.dart';
 import 'package:prayer_app/app/app_session.dart';
 import 'package:prayer_app/features/dhikr/dhikr_tab.dart';
-import 'package:prayer_app/features/hadith/hadith_tab.dart';
+import 'package:prayer_app/features/hadith/hadith_feature.dart';
 import 'package:prayer_app/features/me/me_tab.dart';
 import 'package:prayer_app/features/quran/quran_tab.dart';
 import 'package:prayer_app/ui/settings/settings_page.dart';

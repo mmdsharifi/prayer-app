@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/dhikr/dhikr_tab.dart';
-import '../features/hadith/hadith_tab.dart';
+import '../features/hadith/hadith_feature.dart' deferred as hadith;
 import '../features/home/home_tab.dart';
+import '../features/me/bookmarks_page.dart';
 import '../features/me/me_tab.dart';
+import '../core/hadith/hadith.dart' show HadithCategory;
 import '../core/quran/quran.dart';
 import '../features/quran/quran_packs_page.dart';
 import '../features/quran/quran_reader.dart';
@@ -93,7 +96,46 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/hadith', builder: (_, _) => const HadithTab()),
+              GoRoute(
+                path: '/hadith',
+                builder: (_, _) => DeferredFeature(
+                  load: loadHadithFeature,
+                  builder: (_) => hadith.HadithTab(),
+                ),
+                // Category and detail pages cover the shell like the reader.
+                routes: [
+                  GoRoute(
+                    path: 'c/:cat',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      DeferredFeature(
+                        load: loadHadithFeature,
+                        builder: (_) => hadith.HadithCategoryPage(
+                          category:
+                              HadithCategory.byKey(
+                                state.pathParameters['cat'] ?? '',
+                              ) ??
+                              HadithCategory.quran,
+                        ),
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _containerPage(
+                      state,
+                      DeferredFeature(
+                        load: loadHadithFeature,
+                        builder: (_) => hadith.HadithDetailPage(
+                          id: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -106,6 +148,11 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
                     path: 'settings',
                     pageBuilder: (context, state) =>
                         _overlayPage(state, const MeSettingsPage()),
+                  ),
+                  GoRoute(
+                    path: 'bookmarks',
+                    pageBuilder: (context, state) =>
+                        _overlayPage(state, const BookmarksPage()),
                   ),
                 ],
               ),
@@ -145,6 +192,97 @@ Page<void> _pushPage(GoRouterState state, Widget child) =>
               begin: const Offset(-0.08, 0), // RTL: forward comes from the left
               end: Offset.zero,
             ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+
+/// The hadith feature's code, loaded once on first use (HDT-07). Home
+/// calls it before opening a hadith so the page is ready for the Hero.
+Future<void> loadHadithFeature() {
+  if (_hadithLoaded) return SynchronousFuture(null);
+  return _hadithLoad ??= hadith
+      .loadLibrary()
+      .then((_) => _hadithLoaded = true)
+      .catchError((Object e) {
+        _hadithLoad = null; // offline on first open: try again next time
+        throw e;
+      });
+}
+
+Future<void>? _hadithLoad;
+bool _hadithLoaded = false;
+
+/// Builds [builder] once [load] (a deferred library) is ready; at once when
+/// it already is, so pages after the first never flash a spinner.
+class DeferredFeature extends StatefulWidget {
+  final Future<void> Function() load;
+  final WidgetBuilder builder;
+  const DeferredFeature({super.key, required this.load, required this.builder});
+
+  @override
+  State<DeferredFeature> createState() => _DeferredFeatureState();
+}
+
+class _DeferredFeatureState extends State<DeferredFeature> {
+  late Future<void> _future = widget.load();
+  bool _ready = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final f = _future;
+    if (f is SynchronousFuture) {
+      _ready = true;
+    } else {
+      f.then(
+        (_) => mounted ? setState(() => _ready = true) : null,
+        onError: (Object e) => mounted ? setState(() => _error = e) : null,
+      );
+    }
+  }
+
+  void _retry() => setState(() {
+    _error = null;
+    _future = widget.load();
+    _future.then(
+      (_) => mounted ? setState(() => _ready = true) : null,
+      onError: (Object e) => mounted ? setState(() => _error = e) : null,
+    );
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) return widget.builder(context);
+    if (_error != null) {
+      return Center(
+        child: TextButton(
+          onPressed: _retry,
+          child: const Text('بارگذاری نشد. دوباره تلاش کنید.'),
+        ),
+      );
+    }
+    return const Center(child: CircularProgressIndicator());
+  }
+}
+
+/// Card → detail (HDT, HOME-03): fade + scale 0.92 → 1, `containerTransform`.
+Page<void> _containerPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      transitionDuration: Motion.containerTransform.duration,
+      reverseTransitionDuration: Motion.containerTransform.duration,
+      child: child,
+      transitionsBuilder: (context, animation, _, child) {
+        final p = Motion.of(context, Motion.containerTransform);
+        final curved = CurvedAnimation(parent: animation, curve: p.curve);
+        if (p.isCrossFade) return FadeTransition(opacity: curved, child: child);
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.92, end: 1.0).animate(curved),
             child: child,
           ),
         );
