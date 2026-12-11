@@ -15,6 +15,8 @@ import '../data/font_downloads.dart';
 import '../data/hadith_repository.dart';
 import '../data/media_controls.dart';
 import '../data/kv_store.dart';
+import 'dhikr_audio.dart';
+import 'dhikr_session.dart';
 import '../data/quran_repository.dart';
 import '../platform/desktop_integration.dart';
 import 'hadith_session.dart';
@@ -86,6 +88,20 @@ class AppSession extends ChangeNotifier {
   late final HadithSession hadith = HadithSession(
     _hadithRepository ??
         HadithRepository(store: () async => _store ??= await _openStore()),
+  );
+
+  /// Dhikr library, shared azkar progress and the free counter (DHK-*).
+  late final DhikrSession dhikr = DhikrSession(
+    () async => _store ??= await _openStore(),
+  );
+
+  /// Dhikr recitations (DHK-05). Starting one stops the Quran recitation.
+  late final DhikrAudio dhikrAudio = DhikrAudio(
+    engine: _audioEngine,
+    saveAfterPlay: () => settings.value.saveDhikrAudio,
+    onStart: () {
+      if (recitation.active) recitation.stop();
+    },
   );
 
   /// Saved ayahs, dhikrs, hadiths and moments (BMK-01); loads on first use.
@@ -222,6 +238,8 @@ class AppSession extends ChangeNotifier {
     recitation.dispose();
     bookmarks.dispose();
     hadith.dispose();
+    dhikr.dispose();
+    dhikrAudio.dispose();
     super.dispose();
   }
 }

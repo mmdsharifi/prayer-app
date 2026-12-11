@@ -10,6 +10,9 @@ import '../../core/bookmarks.dart';
 import '../widgets/pressable_scale.dart';
 import 'azkar_formatters.dart';
 import 'azkar_story_view.dart' show AzkarStoryView;
+import 'widgets/dhikr_arabic_text.dart';
+import 'widgets/dhikr_audio_button.dart';
+import 'widgets/dhikr_copy_button.dart';
 import 'widgets/smooth_count_text.dart';
 
 // ─────────────────────── Accordion List View ───────────────────────
@@ -142,9 +145,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                             ),
                             decoration: BoxDecoration(
                               color:
-                                  (isDone
-                                          ? Palette.emerald500
-                                          : Palette.sky600)
+                                  (isDone ? Palette.emerald500 : Palette.sky600)
                                       .withValues(alpha: isDark ? 0.20 : 0.12),
                               borderRadius: Radii.smBr,
                             ),
@@ -171,6 +172,8 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                         ],
                       ),
                     ),
+                    DhikrAudioButton(dhikr: dhikr, color: c.textMuted),
+                    DhikrCopyButton(dhikr: dhikr, color: c.textMuted),
                     BookmarkToggle(
                       type: BookmarkType.dhikr,
                       id: dhikr.id,
@@ -239,7 +242,7 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                child: SelectableText(
+                child: DhikrArabicText(
                   dhikr.arabic,
                   style: AppText.arabic.c(
                     isDark ? Palette.amber50 : c.textPrimary,

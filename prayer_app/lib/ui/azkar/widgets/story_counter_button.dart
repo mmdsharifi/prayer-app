@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/dhikr_model.dart';
@@ -15,6 +16,9 @@ class StoryCounterButton extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
 
+  /// Stretch to the available width (phones).
+  final bool fill;
+
   const StoryCounterButton({
     super.key,
     required this.dhikr,
@@ -22,12 +26,23 @@ class StoryCounterButton extends StatelessWidget {
     required this.isDone,
     required this.isDark,
     required this.onTap,
+    this.fill = false,
   });
+
+  /// The space-key hint only on computers: phones and tablets have no
+  /// keyboard in hand (on the web this follows the browser's platform).
+  static bool get hasKeyboard => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
 
   @override
   Widget build(BuildContext context) {
-    // The keyboard hint only where a keyboard is likely (wide layouts).
-    final showKeyHint = MediaQuery.sizeOf(context).width >= 600;
+    final showKeyHint = hasKeyboard && MediaQuery.sizeOf(context).width >= 600;
+    final count =
+        '${faDigits('$currentCount')} از ${faDigits('${dhikr.count}')} بار';
     return PressableScale(
       onTap: onTap,
       pressedScale: 0.965,
@@ -56,7 +71,8 @@ class StoryCounterButton extends StatelessWidget {
           ],
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               isDone
@@ -68,9 +84,7 @@ class StoryCounterButton extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: SmoothAnimatedCountText(
-                text: isDone
-                    ? 'تکمیل شد (${faDigits('$currentCount')} / ${faDigits('${dhikr.count}')})'
-                    : 'تسبیح و شمارش: ${faDigits('$currentCount')} از ${faDigits('${dhikr.count}')}',
+                text: isDone ? 'تکمیل شد، $count' : count,
                 style: const TextStyle(
                   color: Palette.white,
                   fontSize: 14.0,

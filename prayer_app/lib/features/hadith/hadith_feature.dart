@@ -18,6 +18,7 @@ import '../../data/hadith_repository.dart' show HadithPackState;
 import '../../ui/design/design_system.dart';
 import '../../ui/hadith/hadith_widgets.dart';
 import '../../ui/moments/moment_carousel.dart' show MomentTag;
+import '../../ui/shell/pushed_page_frame.dart';
 import '../../ui/shell/tab_scaffold.dart';
 import '../../ui/widgets/bookmark_toggle.dart';
 import '../../ui/widgets/glass_card.dart';
@@ -456,7 +457,7 @@ class _HadithCategoryPageState extends State<HadithCategoryPage> {
     final session = AppScope.of(context);
     final isDark = session.isDark(context);
     final c = AppColors.of(isDark);
-    return HadithPageFrame(
+    return PushedPageFrame(
       title: widget.category.title,
       isDark: isDark,
       child: FutureBuilder(
@@ -584,7 +585,7 @@ class _HadithDetailPageState extends State<HadithDetailPage> {
       initialData: starter,
       builder: (context, snap) {
         final h = snap.data;
-        return HadithPageFrame(
+        return PushedPageFrame(
           title: 'حدیث',
           isDark: isDark,
           actions: [

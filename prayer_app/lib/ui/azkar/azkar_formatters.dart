@@ -5,6 +5,8 @@ String formatDhikrHeaderTitle(DhikrItem dhikr) {
   if (dhikr.title.contains('بار') || dhikr.title.contains('مرتبه')) {
     return dhikr.title;
   }
-  final countStr = dhikr.count == 1 ? '۱ مرتبه' : '${faDigits('${dhikr.count}')} مرتبه';
-  return '${dhikr.title} • $countStr';
+  final countStr = dhikr.count == 1
+      ? '۱ مرتبه'
+      : '${faDigits('${dhikr.count}')} مرتبه';
+  return '${dhikr.title}، $countStr';
 }

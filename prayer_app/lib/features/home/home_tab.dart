@@ -68,6 +68,7 @@ class _HomeTabState extends State<HomeTab> {
           repository: session.repository,
           city: session.city,
           store: session.store,
+          azkarController: session.dhikr.azkar(data),
           continueReading: _continueReading(session),
           dailyHadith: _dailyHadith(session),
           onOpenAyah: _openAyah,

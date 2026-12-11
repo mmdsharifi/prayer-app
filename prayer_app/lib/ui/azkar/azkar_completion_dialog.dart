@@ -123,7 +123,10 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
         Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: ClipRRect(
@@ -131,7 +134,10 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 26,
+                  ),
                   decoration: BoxDecoration(
                     gradient: isDark
                         ? LinearGradient(
@@ -161,13 +167,17 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Palette.emerald500.withValues(alpha: isDark ? 0.25 : 0.15),
+                        color: Palette.emerald500.withValues(
+                          alpha: isDark ? 0.25 : 0.15,
+                        ),
                         blurRadius: 32,
                         spreadRadius: 2,
                         offset: const Offset(0, 8),
                       ),
                       BoxShadow(
-                        color: Palette.black.withValues(alpha: isDark ? 0.40 : 0.08),
+                        color: Palette.black.withValues(
+                          alpha: isDark ? 0.40 : 0.08,
+                        ),
                         blurRadius: 24,
                         offset: const Offset(0, 12),
                       ),
@@ -240,13 +250,19 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
 
                       // Spiritual Ayah Box
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
-                          color: (isDark ? Palette.emerald500 : Palette.emerald600)
-                              .withValues(alpha: isDark ? 0.12 : 0.08),
+                          color:
+                              (isDark ? Palette.emerald500 : Palette.emerald600)
+                                  .withValues(alpha: isDark ? 0.12 : 0.08),
                           borderRadius: Radii.mdBr,
                           border: Border.all(
-                            color: Palette.emerald500.withValues(alpha: isDark ? 0.25 : 0.20),
+                            color: Palette.emerald500.withValues(
+                              alpha: isDark ? 0.25 : 0.20,
+                            ),
                             width: 0.8,
                           ),
                         ),
@@ -274,7 +290,9 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: Palette.emerald500.withValues(alpha: 0.35),
+                                color: Palette.emerald500.withValues(
+                                  alpha: 0.35,
+                                ),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -293,7 +311,11 @@ class _AzkarCompletionDialogState extends State<AzkarCompletionDialog>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(CupertinoIcons.house_fill, color: Palette.white, size: 17),
+                                    Icon(
+                                      CupertinoIcons.house_fill,
+                                      color: Palette.white,
+                                      size: 17,
+                                    ),
                                     SizedBox(width: 8),
                                     Text(
                                       'بازگشت به صفحه اصلی',

@@ -54,7 +54,8 @@ class SegmentedBarItemState extends State<SegmentedBarItem> {
 
     return Expanded(
       child: Tooltip(
-        message: '${widget.item.title} (ذکر ${faDigits('${widget.index + 1}')})',
+        message:
+            '${widget.item.title} (ذکر ${faDigits('${widget.index + 1}')})',
         waitDuration: const Duration(milliseconds: 250),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,

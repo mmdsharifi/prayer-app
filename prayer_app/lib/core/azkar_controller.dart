@@ -18,6 +18,10 @@ class AzkarController extends ChangeNotifier {
   final Map<String, int> _counts = {};
   final Map<String, bool> _completed = {};
 
+  /// Other dhikr sets by id (DHK-02): Hisn al-Muslim chapters, situations.
+  /// Morning and evening keep their own lists.
+  final Map<String, List<DhikrItem>> _sets = {};
+
   /// Pending auto-advance after a dhikr completes in story mode.
   Timer? _advanceTimer;
 
@@ -65,13 +69,51 @@ class AzkarController extends ChangeNotifier {
     }
   }
 
+  /// Adds or replaces the dhikr set [id] (any id but morning/evening).
+  void registerSet(String id, List<DhikrItem> items) => _sets[id] = items;
+
+  /// The items of set [id] (morning, evening or a registered set).
+  List<DhikrItem> itemsOf(String id) => _listFor(id);
+
+  /// Today's progress, for saving (DHK-02). Story position isn't saved.
+  Map<String, Object?> toJson() {
+    _syncDateKey();
+    return {
+      'date': _activeDateKey,
+      'counts': Map<String, int>.of(_counts),
+      'done': [
+        for (final e in _completed.entries)
+          if (e.value) e.key,
+      ],
+    };
+  }
+
+  /// Restores progress saved by [toJson] if it is from today.
+  void restore(Object? json) {
+    _syncDateKey();
+    if (json is! Map || json['date'] != _activeDateKey) return;
+    final counts = json['counts'];
+    if (counts is Map) {
+      for (final e in counts.entries) {
+        final v = e.value;
+        if (v is int) _counts['${e.key}'] = v;
+      }
+    }
+    final done = json['done'];
+    if (done is List) {
+      for (final id in done) {
+        _completed['$id'] = true;
+      }
+    }
+    notifyListeners();
+  }
+
   String get activeCategory => _activeCategory;
   bool get isStoryMode => _isStoryMode;
   int get storyIndex => _storyIndex;
   bool get isDetailsExpanded => _isDetailsExpanded;
 
-  List<DhikrItem> get currentList =>
-      _activeCategory == 'evening' ? eveningList : morningList;
+  List<DhikrItem> get currentList => _listFor(_activeCategory);
 
   DhikrItem? get currentStoryDhikr {
     final list = currentList;
@@ -93,7 +135,11 @@ class AzkarController extends ChangeNotifier {
       (id == 'm_tahlil_100' || id == 'e_tahlil_100') ? 10 : count;
 
   List<DhikrItem> _listFor(String? category) =>
-      (category ?? _activeCategory) == 'evening' ? eveningList : morningList;
+      switch (category ?? _activeCategory) {
+        'morning' => morningList,
+        'evening' => eveningList,
+        final id => _sets[id] ?? const [],
+      };
 
   int _completedCount(List<DhikrItem> list) =>
       list.where((i) => isDhikrCompleted(i.id, i.count)).length;
@@ -288,8 +334,7 @@ class AzkarController extends ChangeNotifier {
 
   void resetCategory(String category) {
     _syncDateKey();
-    final list = category == 'evening' ? eveningList : morningList;
-    for (final item in list) {
+    for (final item in _listFor(category)) {
       _counts[item.id] = 0;
       _completed[item.id] = false;
     }

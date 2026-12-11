@@ -165,6 +165,17 @@ class _SettingsBody extends StatelessWidget {
                     ),
                   ),
                   _hint('اذکار و دعاهایی که سندشان ضعیف است با برچسب «ضعیف» نشان داده می‌شوند.'),
+                  _row(
+                    context,
+                    label: 'ذخیرهٔ صوت اذکار پس از پخش',
+                    stackOnNarrow: false,
+                    child: Switch.adaptive(
+                      key: const ValueKey('saveDhikrAudio'),
+                      value: s.saveDhikrAudio,
+                      onChanged: (v) => _update(s.copyWith(saveDhikrAudio: v)),
+                    ),
+                  ),
+                  _hint('صوت هر ذکر پس از یک بار پخش روی دستگاه می‌ماند تا بعداً بدون اینترنت هم پخش شود.'),
                 ],
               ),
               const SizedBox(height: Space.xl),

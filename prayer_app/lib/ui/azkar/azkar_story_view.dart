@@ -2,11 +2,16 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/azkar_controller.dart';
+import '../../core/bookmarks.dart';
 import '../../core/dhikr_model.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../design/design_system.dart';
+import '../widgets/bookmark_toggle.dart';
 import 'azkar_formatters.dart';
 import 'widgets/story_card_interactive.dart';
+import 'widgets/dhikr_arabic_text.dart';
+import 'widgets/dhikr_audio_button.dart';
+import 'widgets/dhikr_copy_button.dart';
 import 'widgets/story_counter_button.dart';
 import 'widgets/story_segmented_bar.dart';
 
@@ -53,14 +58,14 @@ class AzkarStoryView extends StatelessWidget {
               final double arabicFontSize = isDesktop
                   ? 27.0
                   : (isTablet ? 23.5 : 19.5);
-              final double cardMaxWidth = isDesktop ? 920 : (isTablet ? 800 : 600);
+              final double cardMaxWidth = isDesktop
+                  ? 920
+                  : (isTablet ? 800 : 600);
 
               return SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Center(
                     child: Padding(
                       padding: EdgeInsets.symmetric(
@@ -97,13 +102,17 @@ class AzkarStoryView extends StatelessWidget {
                                 borderRadius: Radii.lgBr,
                                 border: Border.all(
                                   color: isDone
-                                      ? Palette.emerald500.withValues(alpha: 0.4)
+                                      ? Palette.emerald500.withValues(
+                                          alpha: 0.4,
+                                        )
                                       : (isDark ? c.divider : Palette.slate200),
                                   width: isDone ? 1.2 : 0.8,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Palette.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                                    color: Palette.black.withValues(
+                                      alpha: isDark ? 0.25 : 0.04,
+                                    ),
                                     blurRadius: 10,
                                     offset: const Offset(0, 3),
                                   ),
@@ -112,119 +121,189 @@ class AzkarStoryView extends StatelessWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // Top Header: Number in small box + Title + Repeat count
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: (isDone ? Palette.emerald500 : Palette.sky600)
-                                              .withValues(alpha: isDark ? 0.20 : 0.12),
-                                          borderRadius: Radii.smBr,
-                                        ),
-                                        child: Text(
-                                          faDigits('${currentIndex + 1}'),
-                                          style: AppText.label.copyWith(
-                                            color: isDone ? Palette.emerald500 : c.accent,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          formatDhikrHeaderTitle(dhikr),
-                                          style: TextStyle(
-                                            color: c.textPrimary,
-                                            fontSize: 13.0,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
-                                // Main Arabic Typography (Spacious, prominent)
-                                Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: isPhone ? 16 : 28,
-                                    vertical: isPhone ? 28 : 42,
-                                  ),
-                                  child: SelectableText(
-                                    dhikr.arabic,
-                                    textAlign: TextAlign.center,
-                                    style: AppText.arabic.copyWith(
-                                      color: isDark ? Palette.amber50 : c.textPrimary,
-                                      fontSize: arabicFontSize,
+                                children: [
+                                  // Top Header: Number in small box + Title + Repeat count
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      14,
+                                      12,
+                                      14,
+                                      8,
                                     ),
-                                  ),
-                                ),
-
-                                // Bottom Expand / Collapse Bar
-                                if (dhikr.translationFa.isNotEmpty || dhikr.translationKu.isNotEmpty || dhikr.virtue.isNotEmpty || dhikr.source.isNotEmpty) ...[
-                                  InkWell(
-                                    onTap: () => controller.toggleDetails(),
-                                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? Palette.white.withValues(alpha: 0.02)
-                                            : Palette.slate50,
-                                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-                                        border: Border(
-                                          top: BorderSide(
-                                            color: isDark ? c.subtleFill : Palette.slate100,
-                                            width: 0.8,
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                (isDone
+                                                        ? Palette.emerald500
+                                                        : Palette.sky600)
+                                                    .withValues(
+                                                      alpha: isDark
+                                                          ? 0.20
+                                                          : 0.12,
+                                                    ),
+                                            borderRadius: Radii.smBr,
+                                          ),
+                                          child: Text(
+                                            faDigits('${currentIndex + 1}'),
+                                            style: AppText.label.copyWith(
+                                              color: isDone
+                                                  ? Palette.emerald500
+                                                  : c.accent,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            controller.isDetailsExpanded ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down,
-                                            size: 12,
-                                            color: c.textMuted,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            controller.isDetailsExpanded ? 'مشاهده کمتر' : 'مشاهده بیشتر',
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            formatDhikrHeaderTitle(dhikr),
                                             style: TextStyle(
-                                              color: c.textMuted,
-                                              fontSize: 11.0,
-                                              fontWeight: FontWeight.w600,
+                                              color: c.textPrimary,
+                                              fontSize: 13.0,
+                                              fontWeight: FontWeight.w800,
                                             ),
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                        ],
+                                        ),
+                                        // DHK-03: save this dhikr.
+                                        DhikrAudioButton(
+                                          dhikr: dhikr,
+                                          color: c.textMuted,
+                                        ),
+                                        DhikrCopyButton(
+                                          dhikr: dhikr,
+                                          color: c.textMuted,
+                                        ),
+                                        BookmarkToggle(
+                                          type: BookmarkType.dhikr,
+                                          id: dhikr.id,
+                                          label: formatDhikrHeaderTitle(dhikr),
+                                          detail: dhikr.arabic,
+                                          color: c.textMuted,
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  // Main Arabic Typography (Spacious, prominent)
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: isPhone ? 16 : 28,
+                                      vertical: isPhone ? 28 : 42,
+                                    ),
+                                    child: DhikrArabicText(
+                                      dhikr.arabic,
+                                      textAlign: TextAlign.center,
+                                      style: AppText.arabic.copyWith(
+                                        color: isDark
+                                            ? Palette.amber50
+                                            : c.textPrimary,
+                                        fontSize: arabicFontSize,
                                       ),
                                     ),
                                   ),
 
-                                  // Smooth Animated Details Content
-                                  AnimatedSize(
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Motion.emphasized,
-                                    alignment: Alignment.topCenter,
-                                    child: controller.isDetailsExpanded
-                                        ? Container(
-                                            padding: const EdgeInsets.all(16),
-                                            decoration: BoxDecoration(
+                                  // Bottom Expand / Collapse Bar
+                                  if (dhikr.translationFa.isNotEmpty ||
+                                      dhikr.translationKu.isNotEmpty ||
+                                      dhikr.virtue.isNotEmpty ||
+                                      dhikr.source.isNotEmpty) ...[
+                                    InkWell(
+                                      onTap: () => controller.toggleDetails(),
+                                      borderRadius: const BorderRadius.vertical(
+                                        bottom: Radius.circular(16),
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? Palette.white.withValues(
+                                                  alpha: 0.02,
+                                                )
+                                              : Palette.slate50,
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                bottom: Radius.circular(16),
+                                              ),
+                                          border: Border(
+                                            top: BorderSide(
                                               color: isDark
-                                                  ? Palette.black.withValues(alpha: 0.25)
-                                                  : Palette.slate50,
-                                              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                                                  ? c.subtleFill
+                                                  : Palette.slate100,
+                                              width: 0.8,
                                             ),
-                                            child: _buildUnifiedDetailsContent(dhikr, isDark, isPhone),
-                                          )
-                                        : const SizedBox.shrink(),
-                                  ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              controller.isDetailsExpanded
+                                                  ? CupertinoIcons.chevron_up
+                                                  : CupertinoIcons.chevron_down,
+                                              size: 12,
+                                              color: c.textMuted,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              controller.isDetailsExpanded
+                                                  ? 'مشاهده کمتر'
+                                                  : 'مشاهده بیشتر',
+                                              style: TextStyle(
+                                                color: c.textMuted,
+                                                fontSize: 11.0,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Smooth Animated Details Content
+                                    AnimatedSize(
+                                      duration: const Duration(
+                                        milliseconds: 280,
+                                      ),
+                                      curve: Motion.emphasized,
+                                      alignment: Alignment.topCenter,
+                                      child: controller.isDetailsExpanded
+                                          ? Container(
+                                              padding: const EdgeInsets.all(16),
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? Palette.black.withValues(
+                                                        alpha: 0.25,
+                                                      )
+                                                    : Palette.slate50,
+                                                borderRadius:
+                                                    const BorderRadius.vertical(
+                                                      bottom: Radius.circular(
+                                                        16,
+                                                      ),
+                                                    ),
+                                              ),
+                                              child:
+                                                  _buildUnifiedDetailsContent(
+                                                    dhikr,
+                                                    isDark,
+                                                    isPhone,
+                                                  ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -232,8 +311,7 @@ class AzkarStoryView extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            );
+              );
             },
           ),
         ),
@@ -246,6 +324,7 @@ class AzkarStoryView extends StatelessWidget {
           currentIndex: currentIndex,
           totalCount: list.length,
           isDark: isDark,
+          isPhone: MediaQuery.sizeOf(context).width < 600,
         ),
       ],
     );
@@ -258,6 +337,7 @@ class AzkarStoryView extends StatelessWidget {
     required int currentIndex,
     required int totalCount,
     required bool isDark,
+    required bool isPhone,
   }) {
     final c = AppColors.of(isDark);
     return Container(
@@ -296,9 +376,25 @@ class AzkarStoryView extends StatelessWidget {
                   isDark: isDark,
                 ),
                 const SizedBox(width: 14),
-                Flexible(
-                  child: _buildCounterButton(dhikr, currentCount, isDone, isDark),
-                ),
+                if (isPhone)
+                  Expanded(
+                    child: _buildCounterButton(
+                      dhikr,
+                      currentCount,
+                      isDone,
+                      isDark,
+                      fill: true,
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: _buildCounterButton(
+                      dhikr,
+                      currentCount,
+                      isDone,
+                      isDark,
+                    ),
+                  ),
                 const SizedBox(width: 14),
                 _buildNavBtn(
                   icon: CupertinoIcons.chevron_left,
@@ -361,14 +457,21 @@ class AzkarStoryView extends StatelessWidget {
     );
   }
 
-  Widget _buildSegmentedBars(List<DhikrItem> list, int currentIndex, bool isDark) {
+  Widget _buildSegmentedBars(
+    List<DhikrItem> list,
+    int currentIndex,
+    bool isDark,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: List.generate(list.length, (idx) {
           final isPast = idx < currentIndex;
           final isCurrent = idx == currentIndex;
-          final itemDone = controller.isDhikrCompleted(list[idx].id, list[idx].count);
+          final itemDone = controller.isDhikrCompleted(
+            list[idx].id,
+            list[idx].count,
+          );
 
           return SegmentedBarItem(
             item: list[idx],
@@ -384,8 +487,15 @@ class AzkarStoryView extends StatelessWidget {
     );
   }
 
-  Widget _buildCounterButton(DhikrItem dhikr, int currentCount, bool isDone, bool isDark) {
+  Widget _buildCounterButton(
+    DhikrItem dhikr,
+    int currentCount,
+    bool isDone,
+    bool isDark, {
+    bool fill = false,
+  }) {
     return StoryCounterButton(
+      fill: fill,
       dhikr: dhikr,
       currentCount: currentCount,
       isDone: isDone,
@@ -394,7 +504,11 @@ class AzkarStoryView extends StatelessWidget {
     );
   }
 
-  Widget _buildUnifiedDetailsContent(DhikrItem dhikr, bool isDark, bool isPhone) {
+  Widget _buildUnifiedDetailsContent(
+    DhikrItem dhikr,
+    bool isDark,
+    bool isPhone,
+  ) {
     final c = AppColors.of(isDark);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +520,9 @@ class AzkarStoryView extends StatelessWidget {
             content: dhikr.translationFa,
             icon: CupertinoIcons.text_quote,
             iconColor: c.textMuted,
-            textColor: isDark ? Palette.white.withValues(alpha: 0.92) : Palette.slate800,
+            textColor: isDark
+                ? Palette.white.withValues(alpha: 0.92)
+                : Palette.slate800,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -419,7 +535,9 @@ class AzkarStoryView extends StatelessWidget {
             content: dhikr.translationKu,
             icon: CupertinoIcons.globe,
             iconColor: c.textMuted,
-            textColor: isDark ? Palette.white.withValues(alpha: 0.88) : Palette.slate800,
+            textColor: isDark
+                ? Palette.white.withValues(alpha: 0.88)
+                : Palette.slate800,
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -465,7 +583,9 @@ class AzkarStoryView extends StatelessWidget {
     bool isSmall = false,
   }) {
     final titleGrey = AppColors.of(isDark).textMuted;
-    final bodyText = isDark ? Palette.white.withValues(alpha: 0.90) : Palette.slate800;
+    final bodyText = isDark
+        ? Palette.white.withValues(alpha: 0.90)
+        : Palette.slate800;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

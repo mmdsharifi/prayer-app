@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/dhikr/dhikr_tab.dart';
+import '../features/dhikr/tasbih_page.dart';
 import '../features/hadith/hadith_feature.dart' deferred as hadith;
 import '../features/home/home_tab.dart';
 import '../features/me/bookmarks_page.dart';
@@ -91,7 +92,48 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/dhikr', builder: (_, _) => const DhikrTab()),
+              GoRoute(
+                path: '/dhikr',
+                builder: (_, _) => const DhikrTab(),
+                // Sets and the counter cover the shell, like the Quran reader.
+                routes: [
+                  GoRoute(
+                    path: 'tasbih',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) =>
+                        _pushPage(state, const TasbihPage()),
+                  ),
+                  GoRoute(
+                    path: 'c/:group',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _pushPage(
+                      state,
+                      DhikrGroupPage(
+                        groupId: state.pathParameters['group'] ?? '',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':set',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _containerPage(
+                      state,
+                      DhikrSetPage(setId: state.pathParameters['set'] ?? ''),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':set/:n',
+                    parentNavigatorKey: rootKey,
+                    pageBuilder: (_, state) => _containerPage(
+                      state,
+                      DhikrSetPage(
+                        setId: state.pathParameters['set'] ?? '',
+                        index: _int(state, 'n') - 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

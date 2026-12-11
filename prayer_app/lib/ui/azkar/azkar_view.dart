@@ -18,11 +18,16 @@ export 'widgets/story_card_interactive.dart';
 export 'widgets/story_counter_button.dart';
 export 'widgets/story_segmented_bar.dart';
 
-/// Fullscreen or Modal View for Morning & Evening Adhkar
+/// Fullscreen view of one dhikr set: morning, evening, or any set the
+/// controller has registered (DHK-02), as a list or a story.
 class AzkarView extends StatefulWidget {
   final PrayerData data;
   final AzkarController? controller;
-  final String initialCategory; // 'morning' | 'evening'
+  final String initialCategory; // 'morning' | 'evening' | a registered set
+
+  /// Header title and icon; morning/evening have their own defaults.
+  final String? title;
+  final IconData? icon;
   final bool initialStoryMode;
   final int? initialIndex;
   final bool isDark;
@@ -35,7 +40,13 @@ class AzkarView extends StatefulWidget {
     this.initialStoryMode = false,
     this.initialIndex,
     this.isDark = true,
+    this.title,
+    this.icon,
   });
+
+  /// [title], or the morning/evening name for [category].
+  String titleFor(String category) =>
+      title ?? (category == 'evening' ? 'اذکار شام' : 'اذکار صبح');
 
   @override
   State<AzkarView> createState() => _AzkarViewState();
@@ -61,7 +72,9 @@ class _AzkarViewState extends State<AzkarView> {
         if (_controller.activeCategory != widget.initialCategory) {
           _controller.setCategory(widget.initialCategory);
         }
-        final targetIdx = widget.initialIndex ?? _controller.getResumeIndex(widget.initialCategory);
+        final targetIdx =
+            widget.initialIndex ??
+            _controller.getResumeIndex(widget.initialCategory);
         if (widget.initialStoryMode) {
           _controller.setStoryMode(true, initialIndex: targetIdx);
         } else {
@@ -75,7 +88,9 @@ class _AzkarViewState extends State<AzkarView> {
         defaultCategory: widget.initialCategory,
       );
       _ownsController = true;
-      final targetIdx = widget.initialIndex ?? _controller.getResumeIndex(widget.initialCategory);
+      final targetIdx =
+          widget.initialIndex ??
+          _controller.getResumeIndex(widget.initialCategory);
       if (widget.initialStoryMode) {
         _controller.setStoryMode(true, initialIndex: targetIdx);
       } else {
@@ -93,7 +108,8 @@ class _AzkarViewState extends State<AzkarView> {
     final category = _controller.activeCategory;
     final counts = _controller.getProgressCounts();
     final isDone = counts.total > 0 && counts.completed >= counts.total;
-    final justCompleted = isDone && !_lastCategoryDone && category == _lastCategory;
+    final justCompleted =
+        isDone && !_lastCategoryDone && category == _lastCategory;
     _lastCategory = category;
     _lastCategoryDone = isDone;
     return justCompleted;
@@ -103,10 +119,9 @@ class _AzkarViewState extends State<AzkarView> {
     if (_recordCompletion()) {
       Future.delayed(const Duration(milliseconds: 380), () {
         if (!mounted) return;
-        final isMorning = _controller.activeCategory == 'morning';
         AzkarCompletionDialog.show(
           context,
-          categoryTitle: isMorning ? 'اذکار صبح' : 'اذکار شام',
+          categoryTitle: widget.titleFor(_controller.activeCategory),
           isDark: widget.isDark,
           onReturnToDashboard: () {
             Navigator.of(context).popUntil((route) => route.isFirst);
@@ -248,16 +263,23 @@ class _AzkarViewState extends State<AzkarView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isMorning ? CupertinoIcons.sun_max_fill : CupertinoIcons.moon_stars_fill,
+                widget.icon ??
+                    (isMorning
+                        ? CupertinoIcons.sun_max_fill
+                        : CupertinoIcons.moon_stars_fill),
                 size: 15,
                 color: isMorning
                     ? (isDark ? c.highlight : c.highlightStrong)
                     : c.accent,
               ),
               const SizedBox(width: 5),
-              Text(
-                isMorning ? 'اذکار صبح' : 'اذکار شام',
-                style: AppText.cardTitle.copyWith(color: c.textPrimary),
+              Flexible(
+                child: Text(
+                  widget.titleFor(_controller.activeCategory),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.cardTitle.copyWith(color: c.textPrimary),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
@@ -283,14 +305,15 @@ class _AzkarViewState extends State<AzkarView> {
                     progress >= 1.0
                         ? Palette.emerald500
                         : (progress > 0
-                            ? Palette.sky600
-                            : (isDark ? Palette.amber500 : Palette.amber600)),
+                              ? Palette.sky600
+                              : (isDark ? Palette.amber500 : Palette.amber600)),
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               Text(
-                '${faDigits('${counts.completed}')}/${faDigits('${counts.total}')} خوانده‌شده',
+                '${faDigits('${counts.completed}')}/${faDigits('${counts.total}')}'
+                '${isNarrow ? '' : ' خوانده‌شده'}',
                 style: TextStyle(
                   color: c.textMuted,
                   fontSize: 12.0,
@@ -351,7 +374,7 @@ class _AzkarViewState extends State<AzkarView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    titleAndProgress,
+                    Flexible(child: titleAndProgress),
                     Row(
                       children: [
                         viewToggle,
@@ -366,7 +389,8 @@ class _AzkarViewState extends State<AzkarView> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton.icon(
-                      onPressed: () => _controller.resetCategory(_controller.activeCategory),
+                      onPressed: () =>
+                          _controller.resetCategory(_controller.activeCategory),
                       icon: Icon(
                         CupertinoIcons.arrow_counterclockwise,
                         size: 13,
@@ -389,7 +413,7 @@ class _AzkarViewState extends State<AzkarView> {
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              titleAndProgress,
+              Flexible(child: titleAndProgress),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -402,7 +426,8 @@ class _AzkarViewState extends State<AzkarView> {
                       color: isDark ? Colors.white60 : c.textMuted,
                       size: 18,
                     ),
-                    onPressed: () => _controller.resetCategory(_controller.activeCategory),
+                    onPressed: () =>
+                        _controller.resetCategory(_controller.activeCategory),
                   ),
                   const SizedBox(width: 4),
                   closeBtn,
@@ -435,8 +460,8 @@ class _AzkarViewState extends State<AzkarView> {
             decoration: BoxDecoration(
               color: isActive
                   ? (isDark
-                      ? Palette.white.withValues(alpha: 0.15)
-                      : Palette.white)
+                        ? Palette.white.withValues(alpha: 0.15)
+                        : Palette.white)
                   : Colors.transparent,
               borderRadius: Radii.smBr,
               boxShadow: isActive

@@ -61,6 +61,10 @@ class Dashboard extends StatefulWidget {
   /// Where "hide for today" is kept (MOM-33); in memory when null.
   final KeyValueStore? store;
 
+  /// The app's shared azkar progress (DHK-02); the dashboard makes its own
+  /// when null (tests).
+  final AzkarController? azkarController;
+
   /// *Continue reading* (QRN-04), shown after the Moment carousel (HOME-01).
   final Widget? continueReading;
 
@@ -86,6 +90,7 @@ class Dashboard extends StatefulWidget {
     this.repository,
     this.scrollController,
     this.store,
+    this.azkarController,
   });
 
   @override
@@ -133,13 +138,12 @@ class _DashboardState extends State<Dashboard> {
   void initState() {
     super.initState();
     _themeMode = widget.initialThemeMode ?? AppThemeMode.system;
-    _azkarController = AzkarController(
-      morningList: widget.data.fullMorningAzkar,
-      eveningList: widget.data.fullEveningAzkar,
-    );
-    _azkarController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    _azkarController = widget.azkarController ??
+        AzkarController(
+          morningList: widget.data.fullMorningAzkar,
+          eveningList: widget.data.fullEveningAzkar,
+        );
+    _azkarController.addListener(_onAzkarChanged);
     _loadWeather();
     _loadHiddenMoments();
     _scheduleMomentTimer();
@@ -254,9 +258,14 @@ class _DashboardState extends State<Dashboard> {
   @override
   void dispose() {
     _momentTimer?.cancel();
-    _azkarController.dispose();
+    _azkarController.removeListener(_onAzkarChanged);
+    if (widget.azkarController == null) _azkarController.dispose();
     if (widget.scrollController == null) _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onAzkarChanged() {
+    if (mounted) setState(() {});
   }
 
   void _setThemeMode(AppThemeMode mode) {

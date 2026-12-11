@@ -182,7 +182,8 @@ improve on that.
 | MOM-09 | weather = thunder | سُبْحَانَ الَّذِي يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ (Hisn 62), labelled **a saying of Ibn al-Zubayr (mawquf)**, not of the Prophet ﷺ | Muwatta | 88 |
 | MOM-10 | weather = strong wind | اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَهَا… (Hisn 61) | Muslim 899 | 86 |
 | MOM-11 | weather = snow | Dhikr of the season (see §11 D-4: there is no specific sunnah dhikr for snow) | — | 60 |
-| MOM-12 | isha+30 → fajr | Witr and qiyam reminder; sleep adhkar | Abu Dawud 1416 | 65 |
+| MOM-12 | isha+30 → fajr | Witr and qiyam reminder; opens `/dhikr/witr` (Hisn chapters 32–33: qunut and the dhikr after witr) | Abu Dawud 1416 | 65 |
+| MOM-12b | isha+30 → fajr | Sleep adhkar, a card of its own; opens the Hisn sleep chapter `/dhikr/hisn-28` | Bukhari 247 | 64 |
 | MOM-13 | last third of night | Du'a and istighfar in the last third | Bukhari 1145 | 78 |
 | MOM-14 | Sun/Wed after maghrib | "Tomorrow is a sunnah fast (Mon/Thu)" | Muslim 1162, Tirmidhi 747 | 55 |
 | MOM-15 | Hijri 12 (after maghrib) → 15 | Ayyam al-Bid fasting | Nasa'i 2420, Abu Dawud 2449 (grading disputed) | 55 |
@@ -327,16 +328,44 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
   publisher (D-6).
 
 ### 5.4 Dhikr (DHK)
-- **DHK-01** The top of the tab is "Now" (the Moment engine's dhikr picks). Below it, a grid of
-  categories merged from `hisnulmuslim_grouped.json`, the existing `azkar_full.json` and the
-  HTML's dhikr categories and 16 situation tiles (rain, travel, illness, …).
-- **DHK-02** Opening a set uses the existing story counter (`azkar_story_view`). Progress is kept
-  per day, and completion feeds the Moment engine (MOM-01/03) and Muhasaba (morning/evening
+- **DHK-01** The top of the tab is "Now" (the Moment engine's dhikr picks, without weather), then
+  today's morning/evening progress, the free counter, the HTML's 16 situation tiles (rain, travel,
+  illness, …) and Hisn al-Muslim's 132 chapters in the six groups of `category_mapping.json`.
+  Hisn al-Muslim's Arabic and repeat counts come from the hisnmuslim.com API and its Persian from
+  the site's Persian edition (`tool/extract_hisn.py` → `assets/dhikr/hisn.json`), credited on the
+  tab. Each situation tile holds the HTML's items plus its Hisn chapters, without duplicates
+  ("night" is «نماز شب و وتر», Hisn 32–33; its HTML sleep du'as move to «خواب و بیداری», which
+  holds sleep 28–31 and waking 1 and follows night on the grid). On phones the tiles are two per
+  row, icon beside the title; wide screens show eight per row. The
+  HTML's six dhikr categories are all inside Hisn al-Muslim, so they add nothing. Routes:
+  `/dhikr/tasbih`, `/dhikr/c/:group`, `/dhikr/:set` and `/dhikr/:set/:n`, over the shell.
+- **DHK-02** Opening a set uses the existing story counter (`azkar_story_view`). Home and the tab
+  share one controller, so progress is the same in both; it is kept per day and survives a
+  restart. A dhikr keeps its id in every set it appears in, so counting it once counts it
+  everywhere that day. Completion feeds the Moment engine (MOM-01/03) and Muhasaba (morning/evening
   adhkar ticked automatically).
 - **DHK-03** Each dhikr shows Arabic, Persian translation, repeat count, virtue (if any) and
-  source, and has bookmark and share actions.
-- **DHK-04** A free counter (tasbih) with the 7 preset phrases from the HTML, a custom target and
-  haptics, persisted per day.
+  source, and has bookmark and share actions. The extractor drops the site's `(( ))` quote marks,
+  marks ayah ends inside ﴿ ﴾ with ۝, and sets each surah of a multi-surah dhikr (the three Quls:
+  Hisn 70, 76, 99) on its own paragraph, as the daily sets do; Quran Arabic the Persian edition
+  repeats is left out of the Persian. The witr chapters (32 qunut, 33 after the salam) also form
+  the set `/dhikr/witr`, which the witr Moment card (MOM-12) opens.
+- **DHK-04** A free counter (tasbih) with 13 presets (`assets/dhikr/tasbih.json`), each with one
+  line of its virtue and its hadith source (Bukhari, Muslim, or Tirmidhi graded sahih/hasan); the
+  chosen dhikr is the page's bold title with its virtue under it, above the ring, and the phrase
+  chips sit at the bottom within reach of the thumb. A custom phrase,
+  targets 33/99/100 or custom, and haptics (a light tick per count, a stronger one per round).
+  Tap the ring or press space. Counts are per phrase and per day; the phrase and target are kept.
+- **DHK-05** Every dhikr with a recording on hisnmuslim.com (`/audio/ar/<id>.mp3`) has a play
+  button beside its bookmark: Hisn items by id, and any dhikr of the daily sets or tiles whose
+  Arabic matches a Hisn item (past an opening isti'adha or basmala). One recitation plays at a
+  time; it stops the Quran recitation, and ends when the reader moves to another dhikr. A saved
+  copy plays first. Settings → Content "ذخیرهٔ صوت اذکار پس از پخش" (on by default) keeps a
+  recitation on the device after it has played once, so it plays offline next time.
+- **DHK-06** Quran passages inside a dhikr (marked ﴿ ﴾; Ayat al-Kursi in the daily sets is
+  marked too) are set in the Quran script chosen in the Quran tab (QRN-16), the rest in the
+  dhikr style. The story counter shows "n از m بار"; its space-key hint shows only on computers,
+  and on phones the button fills the width between the arrows.
 
 ### 5.5 Hadith (HDT)
 - **HDT-01** Corpus: 2,453 hadiths from the HTML (`sahih-data`, about 5.4 MB of JSON). **It is

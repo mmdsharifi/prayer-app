@@ -43,6 +43,7 @@ IconData momentIcon(MomentRule r) {
     'MOM-01' || 'MOM-02' => CupertinoIcons.sunrise_fill,
     'MOM-03' => CupertinoIcons.sunset_fill,
     'MOM-06' => CupertinoIcons.book_fill,
+    'MOM-12b' => CupertinoIcons.bed_double_fill,
     'MOM-12' || 'MOM-13' || 'MOM-16b' || 'MOM-18' => CupertinoIcons.moon_stars_fill,
     'MOM-14' || 'MOM-15' || 'MOM-16' || 'MOM-16s' || 'MOM-16c' || 'MOM-19b' =>
       CupertinoIcons.moon_fill,

@@ -77,6 +77,11 @@ flutter:
     - assets/quran_juz.json
     - assets/moments.json
     - assets/alamal/hadith_starter.json
+    - assets/alamal/dhikr_tiles.json
+    - assets/alamal/tasbih.json
+    - assets/category_mapping.json
+    - assets/dhikr/hisn.json
+    - assets/dhikr/tasbih.json
     - assets/quran/
     - assets/alamal/
 

@@ -48,6 +48,7 @@ Future<void> _pumpShell(
   WidgetTester tester, {
   String location = '/',
   double width = 375,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = Size(width, 812);
   tester.view.devicePixelRatio = 1;
@@ -66,7 +67,14 @@ Future<void> _pumpShell(
       child: MaterialApp.router(routerConfig: _router),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // An unloaded session keeps a spinner going (the Dhikr tab).
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
 }
 
 String _path() => _router.state.uri.path;
@@ -93,7 +101,11 @@ void main() {
     };
     for (final MapEntry(key: location, value: type) in cases.entries) {
       testWidgets('NAV-01 cold start at $location', (tester) async {
-        await _pumpShell(tester, location: location);
+        await _pumpShell(
+          tester,
+          location: location,
+          settle: location != '/dhikr',
+        );
         expect(_path(), location);
         expect(find.byType(type), findsOneWidget);
         expect(find.byKey(const ValueKey('bottomNav')), findsOneWidget);

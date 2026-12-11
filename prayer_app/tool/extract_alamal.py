@@ -8,7 +8,7 @@ The second form rebuilds only hadith_starter.json from the committed packs.
 
 The HTML is a *data* source only (spec 000 §2.3); nothing visual is taken.
 Writes (and only writes) to:
-  assets/alamal/{deeds,reciters,asma,kabaer,dhikr_categories,hadith_starter}.json
+  assets/alamal/{deeds,reciters,asma,kabaer,dhikr_categories,dhikr_tiles,tasbih,hadith_starter}.json
   web/packs/hadith/<category>.json.gz + manifest.json
 
 Deterministic (DATA-01): sorted keys where order doesn't matter, fixed gzip
@@ -283,6 +283,28 @@ def main():
         dump({'version': VERSION, 'categories': categories}),
     )
 
+    # Dhikr situation tiles (DHK-01) and the free counter's phrases (DHK-04).
+    tiles = [
+        {
+            'id': t['id'],
+            'title': clean(t['label']),
+            'items': [
+                {
+                    'title': clean(i.get('h')),
+                    'arabic': clean(i.get('ar')),
+                    'fa': clean(i.get('fa')),
+                    'ref': clean(i.get('src')),
+                }
+                for i in t['dhikr']
+            ],
+        }
+        for t in js_array(src, 'TILES_5903')
+    ]
+    write(os.path.join(ASSETS, 'dhikr_tiles.json'), dump({'version': VERSION, 'tiles': tiles}))
+    sel = re.search(r'<select id="hd-sel"[^>]*>(.*?)</select>', src, re.S).group(1)
+    phrases = [clean(v) for v in re.findall(r'<option value="([^"]+)"', sel)]
+    write(os.path.join(ASSETS, 'tasbih.json'), dump({'version': VERSION, 'phrases': phrases}))
+
     # Hadith: per-category gzip packs (downloaded on demand) + a small starter.
     m = re.search(r'<script type="application/json" id="sahih-data">(.*?)</script>', src, re.S)
     raw = json.loads(m.group(1))
@@ -326,6 +348,7 @@ def main():
     print(
         f'deeds {len(good)}+{len(sins)} · reciters {len(reciters)} · names {len(names)} · '
         f'kabaer {len(kabaer)} · dhikr categories {len(categories)} · '
+        f'tiles {len(tiles)} · tasbih {len(phrases)} · '
         f'hadith {len(corpus)} in {len(manifest["files"])} packs '
         f'({sum(f["bytes"] for f in manifest["files"]) / 1024:.0f} KB gz)'
     )

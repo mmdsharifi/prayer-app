@@ -2,6 +2,22 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-11 — M5 Dhikr tab
+- `core/dhikr/dhikr_library.dart` over `assets/dhikr/hisn.json` (132 Hisn chapters: Arabic and
+  counts from the hisnmuslim.com API, Persian from its Persian edition, via `tool/extract_hisn.py`)
+  and the HTML's 16 situation tiles (`assets/alamal/dhikr_tiles.json`), each topped up with its
+  Hisn chapters. Set ids: `hisn-N`, tile keys, `witr` (32–33). `app/dhikr_session.dart` loads it.
+- One `AzkarController` for Home and the tab; counts are per dhikr id per day, so a dhikr
+  counted in one set is counted in every set that holds it (DHK-02).
+- Tasbih (`features/dhikr/tasbih_page.dart`, `assets/dhikr/tasbih.json`): 13 presets with
+  virtue and source, custom phrase/target, haptics, space key; counts per phrase per day.
+- Audio (DHK-05): `app/dhikr_audio.dart` plays `/audio/ar/<id>.mp3`, matching daily/tile items
+  to Hisn by normalised Arabic; stops Quran recitation; saved copies play first (setting on).
+- Quran Arabic inside ﴿ ﴾ is drawn in the chosen Quran script (`dhikr_arabic_text.dart`).
+- Share = copy to clipboard (`dhikr_copy_button.dart`), as hadith does.
+- MOM-12 now opens `/dhikr/witr`; sleep adhkar are their own card MOM-12b (`/dhikr/hisn-28`).
+- Not done: DHK-02's Muhasaba feed (M6), MOM-28 reference review.
+
 ## 2026-12-10 — M3 Quran audio
 - Playback outlives the reader: `ui/quran/mini_player.dart` sits above the bottom bar (under
   the content beside the rail); tap opens the reader at the recited ayah (QRN-12, J3).

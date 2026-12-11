@@ -40,12 +40,17 @@ class AppSettings {
   /// Show da'if (weak) adhkar and du'as, labelled (MOM-27, D-12). Off by default.
   final bool showWeakNarrations;
 
+  /// Keep a dhikr's recitation on the device once it has played (DHK-05),
+  /// so it plays offline next time. On by default.
+  final bool saveDhikrAudio;
+
   const AppSettings({
     this.cityId = 22,
     this.utcOffsetMinutes = iranUtcOffsetMinutes,
     this.adjustments = const {},
     this.themeMode = AppThemeMode.system,
     this.showWeakNarrations = false,
+    this.saveDhikrAudio = true,
   });
 
   static const defaults = AppSettings();
@@ -56,6 +61,7 @@ class AppSettings {
     Map<String, int>? adjustments,
     AppThemeMode? themeMode,
     bool? showWeakNarrations,
+    bool? saveDhikrAudio,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     utcOffsetMinutes: utcOffsetMinutes != null
@@ -64,6 +70,7 @@ class AppSettings {
     adjustments: adjustments ?? this.adjustments,
     themeMode: themeMode ?? this.themeMode,
     showWeakNarrations: showWeakNarrations ?? this.showWeakNarrations,
+    saveDhikrAudio: saveDhikrAudio ?? this.saveDhikrAudio,
   );
 
   Map<String, dynamic> toJson() => {
@@ -72,6 +79,7 @@ class AppSettings {
     'adjustments': adjustments,
     'themeMode': themeMode.name,
     'showWeakNarrations': showWeakNarrations,
+    'saveDhikrAudio': saveDhikrAudio,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -93,6 +101,7 @@ class AppSettings {
         orElse: () => d.themeMode,
       ),
       showWeakNarrations: j['showWeakNarrations'] == true,
+      saveDhikrAudio: j['saveDhikrAudio'] != false,
     );
   }
 

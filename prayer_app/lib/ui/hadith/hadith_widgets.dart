@@ -9,50 +9,6 @@ import '../widgets/glass_card.dart';
 /// The Hero tag shared by the Home card and the detail page (HOME-03).
 String hadithHeroTag(String id) => 'hadith-ar-$id';
 
-/// Opaque page frame for hadith routes pushed over the shell.
-class HadithPageFrame extends StatelessWidget {
-  final String title;
-  final bool isDark;
-  final Widget child;
-  final List<Widget> actions;
-  const HadithPageFrame({
-    super.key,
-    required this.title,
-    required this.isDark,
-    required this.child,
-    this.actions = const [],
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(isDark);
-    final bg = isDark ? Palette.slate950 : Palette.slate50;
-    return Theme(
-      data: AppTheme.build(isDark: isDark),
-      child: Scaffold(
-        backgroundColor: bg,
-        appBar: AppBar(
-          leading: const AppBackButton(),
-          backgroundColor: bg,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          title: Text(title, style: AppText.title.c(c.textPrimary)),
-          actions: actions,
-        ),
-        body: SafeArea(
-          top: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The Arabic text, flying between the Home card and the detail page.
 class HadithArabicHero extends StatelessWidget {
   final Hadith hadith;

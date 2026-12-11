@@ -15,10 +15,6 @@ class StoryCardInteractive extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressableScale(
-      onTap: onTap,
-      pressedScale: 0.985,
-      child: child,
-    );
+    return PressableScale(onTap: onTap, pressedScale: 0.985, child: child);
   }
 }

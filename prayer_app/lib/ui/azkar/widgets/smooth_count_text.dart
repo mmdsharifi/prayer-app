@@ -23,17 +23,10 @@ class SmoothAnimatedCountText extends StatelessWidget {
             begin: const Offset(0, 0.22),
             end: Offset.zero,
           ).animate(animation),
-          child: FadeTransition(
-            opacity: animation,
-            child: child,
-          ),
+          child: FadeTransition(opacity: animation, child: child),
         );
       },
-      child: Text(
-        text,
-        key: ValueKey<String>(text),
-        style: style,
-      ),
+      child: Text(text, key: ValueKey<String>(text), style: style),
     );
   }
 }

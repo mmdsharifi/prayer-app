@@ -78,8 +78,8 @@ void main() {
   });
 
   test('formatDhikrHeaderTitle appends the count unless already present', () {
-    expect(formatDhikrHeaderTitle(item('a', 1, title: 'ذکر')), 'ذکر • ۱ مرتبه');
-    expect(formatDhikrHeaderTitle(item('a', 10, title: 'ذکر')), 'ذکر • ۱۰ مرتبه');
+    expect(formatDhikrHeaderTitle(item('a', 1, title: 'ذکر')), 'ذکر، ۱ مرتبه');
+    expect(formatDhikrHeaderTitle(item('a', 10, title: 'ذکر')), 'ذکر، ۱۰ مرتبه');
     expect(formatDhikrHeaderTitle(item('a', 10, title: '۱۰ بار')), '۱۰ بار');
   });
 

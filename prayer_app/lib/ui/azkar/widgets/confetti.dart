@@ -43,11 +43,15 @@ class ConfettiPainter extends CustomPainter {
     for (final p in particles) {
       // Physical motion: initial burst + gravity + horizontal drift
       final t = progress * 2.2;
-      final currentX = size.width / 2 + (p.vx * t * 140) + math.sin(t * 4 + p.rotation) * 15;
-      final currentY = size.height * 0.28 + (p.vy * t * 110) + (0.5 * 380 * t * t);
+      final currentX =
+          size.width / 2 + (p.vx * t * 140) + math.sin(t * 4 + p.rotation) * 15;
+      final currentY =
+          size.height * 0.28 + (p.vy * t * 110) + (0.5 * 380 * t * t);
       final currentRot = p.rotation + p.vRot * progress * 6;
 
-      if (currentY > size.height + 40 || currentX < -40 || currentX > size.width + 40) {
+      if (currentY > size.height + 40 ||
+          currentX < -40 ||
+          currentX > size.width + 40) {
         continue;
       }
 
@@ -65,7 +69,10 @@ class ConfettiPainter extends CustomPainter {
           width: p.size * 1.4,
           height: p.size * 0.75,
         );
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), paint);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(2)),
+          paint,
+        );
       }
 
       canvas.restore();
