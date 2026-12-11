@@ -39,10 +39,10 @@ class _QuranPacksPageState extends State<QuranPacksPage> {
       child: Scaffold(
         backgroundColor: bg,
         appBar: AppBar(
+          leading: const AppBackButton(),
           backgroundColor: bg,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          iconTheme: IconThemeData(color: c.textPrimary),
           title: Text('ترجمه و تفسیر', style: AppText.title.c(c.textPrimary)),
         ),
         body: ListenableBuilder(

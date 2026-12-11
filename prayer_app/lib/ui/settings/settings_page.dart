@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -8,6 +6,7 @@ import '../../core/prayer_cities.dart';
 import '../../core/prayer_schedule.dart'
     show AppThemeMode, faDigits, prayerLabels;
 import '../design/design_system.dart';
+import '../shell/overlay_page_frame.dart';
 import '../widgets/glass_card.dart';
 
 /// User-editable settings: city (from the bundled prayer-time tables), time
@@ -58,49 +57,16 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(isDark);
-    return Theme(
-      data: AppTheme.build(isDark: isDark),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: Glass.blur / 2,
-                  sigmaY: Glass.blur / 2,
-                ),
-                child: ColoredBox(
-                  color: c.scrim.withValues(alpha: isDark ? 0.55 : 0.35),
-                ),
-              ),
-            ),
-            Scaffold(
-              backgroundColor: Colors.transparent,
-              appBar: AppBar(
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                foregroundColor: c.textPrimary,
-                leading: IconButton(
-                  key: const ValueKey('settingsBack'),
-                  tooltip: 'بازگشت',
-                  icon: const Icon(CupertinoIcons.chevron_forward, size: 20),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                title: Text('تنظیمات', style: AppText.title.c(c.textPrimary)),
-              ),
-              body: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => _SettingsBody(
-                  controller: controller,
-                  catalog: catalog,
-                  isDark: isDark,
-                ),
-              ),
-            ),
-          ],
+    return OverlayPageFrame(
+      title: 'تنظیمات',
+      isDark: isDark,
+      backKey: const ValueKey('settingsBack'),
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => _SettingsBody(
+          controller: controller,
+          catalog: catalog,
+          isDark: isDark,
         ),
       ),
     );

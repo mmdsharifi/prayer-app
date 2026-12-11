@@ -44,7 +44,7 @@ class Hadith {
     explanation: (j['explanation'] as String?) ?? '',
     benefits: (j['benefits'] as String?) ?? '',
     grade: (j['grade'] as String?) ?? '',
-    takhrij: (j['takhrij'] as String?) ?? '',
+    takhrij: mergeTakhrij((j['takhrij'] as String?) ?? ''),
     link: (j['link'] as String?) ?? '',
     collection: j['collection'] as String?,
   );
@@ -55,6 +55,42 @@ class Hadith {
 
   /// A short label (bookmarks, lists).
   String get label => title.isNotEmpty ? title : persian;
+}
+
+/// Merges a source list that repeats «به روایت» for each book into one
+/// phrase: «به روایت ابن ماجه - به روایت ترمذی - به روایت احمد» →
+/// «به روایت ابن ماجه، ترمذی و احمد». «متفق علیه» parts absorb Bukhari and
+/// Muslim. Any part that is not a plain «به روایت …» (book numbers, notes)
+/// leaves the text as written.
+String mergeTakhrij(String raw) {
+  final parts = raw
+      .split(RegExp(r'\s+-\s+'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.length < 2) return raw.trim();
+  final prefix = RegExp(r'^به روا[یيى]ت\s+');
+  const agreedMarks = ['متفق علیه', 'اتفاق دارند'];
+  var agreed = false;
+  final books = <String>[];
+  for (final p in parts) {
+    if (agreedMarks.any(p.contains) && p.length < 45 && !p.contains('لفظ')) {
+      agreed = true;
+      continue;
+    }
+    final m = prefix.firstMatch(p);
+    if (m == null) return raw.trim();
+    for (final b in p.substring(m.end).split(RegExp(r'\s+و\s+'))) {
+      final book = b.trim().replaceAll('ى', 'ی');
+      if (book.isNotEmpty && !books.contains(book)) books.add(book);
+    }
+  }
+  if (agreed) books.removeWhere((b) => b == 'بخاری' || b == 'مسلم');
+  String list(List<String> b) => b.length == 1
+      ? b.first
+      : '${b.sublist(0, b.length - 1).join('، ')} و ${b.last}';
+  if (books.isEmpty) return agreed ? 'متفق علیه' : raw.trim();
+  return agreed ? 'متفق علیه؛ و به روایت ${list(books)}' : 'به روایت ${list(books)}';
 }
 
 /// The seven categories, in the source's order (HDT-02).

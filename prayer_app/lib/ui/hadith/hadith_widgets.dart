@@ -32,10 +32,10 @@ class HadithPageFrame extends StatelessWidget {
       child: Scaffold(
         backgroundColor: bg,
         appBar: AppBar(
+          leading: const AppBackButton(),
           backgroundColor: bg,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          iconTheme: IconThemeData(color: c.textPrimary),
           title: Text(title, style: AppText.title.c(c.textPrimary)),
           actions: actions,
         ),
@@ -78,30 +78,12 @@ class HadithArabicHero extends StatelessWidget {
           textDirection: TextDirection.rtl,
           maxLines: maxLines,
           overflow: maxLines == null ? null : TextOverflow.ellipsis,
-          style: AppText.arabic.c(isDark ? Palette.amber50 : c.textPrimary),
+          style: (maxLines == null ? AppText.arabic : AppText.arabicCompact)
+              .c(isDark ? Palette.amber50 : c.textPrimary),
         ),
       ),
     );
   }
-}
-
-class HadithTag extends StatelessWidget {
-  final String text;
-  final Color color;
-  const HadithTag({super.key, required this.text, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: Space.sm,
-      vertical: Space.xxs,
-    ),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: Radii.smBr,
-    ),
-    child: Text(text, style: AppText.caption.c(color)),
-  );
 }
 
 /// One hadith in a list: title, two lines of Persian, the grade.

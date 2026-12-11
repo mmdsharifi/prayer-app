@@ -351,8 +351,8 @@ void main() {
     expect(find.text('۵ ماه و ۱۶ روز'), findsOneWidget);
     expect(find.text('تا رمضان'), findsOneWidget);
 
-    // 6. Box 4 (میلادی): 28 Aug / 2026
-    expect(find.text('28 Aug'), findsOneWidget);
-    expect(find.text('2026'), findsOneWidget);
+    // 6. Box 4 (میلادی): ۲۸ اوت / ۲۰۲۶, in Persian like the other dates
+    expect(find.text('۲۸ اوت'), findsOneWidget);
+    expect(find.text('۲۰۲۶'), findsOneWidget);
   });
 }

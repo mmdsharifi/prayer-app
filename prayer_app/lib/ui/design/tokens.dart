@@ -84,6 +84,12 @@ abstract final class Space {
 }
 
 /// Corner radii. Nested surfaces step down: card 18 → inset row 12 → badge 8 → chip 6.
+/// Icon sizes, so icons that sit side by side always match.
+abstract final class IconSizes {
+  /// Every icon in a top bar: back, actions, toggles.
+  static const double appBar = 22;
+}
+
 abstract final class Radii {
   static const double xs = 6;
   static const double sm = 8;

@@ -23,7 +23,7 @@ class BookmarkToggle extends StatefulWidget {
     required this.label,
     this.detail,
     this.color,
-    this.size = 22,
+    this.size = IconSizes.appBar,
   });
 
   @override

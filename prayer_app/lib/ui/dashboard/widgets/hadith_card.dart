@@ -40,7 +40,7 @@ class HadithCard extends StatelessWidget {
         CardDivider(isDark: isDark),
         Text(
           h['ar'] ?? '',
-          style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
+          style: AppText.arabicCompact.c(isDark ? Palette.amber50 : c.textPrimary),
           textAlign: TextAlign.center,
         ),
         CardDivider(isDark: isDark),

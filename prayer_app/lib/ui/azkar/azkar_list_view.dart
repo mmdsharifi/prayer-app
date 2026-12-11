@@ -241,12 +241,8 @@ class _AzkarListItemCardState extends State<AzkarListItemCard> {
                 ),
                 child: SelectableText(
                   dhikr.arabic,
-                  style: TextStyle(
-                    color: isDark ? Palette.amber50 : c.textPrimary,
-                    fontSize: 17.5,
-                    fontWeight: FontWeight.w500,
-                    height: 2.1,
-                    letterSpacing: 0.1,
+                  style: AppText.arabic.c(
+                    isDark ? Palette.amber50 : c.textPrimary,
                   ),
                 ),
               ),

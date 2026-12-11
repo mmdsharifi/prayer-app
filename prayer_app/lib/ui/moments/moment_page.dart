@@ -67,10 +67,10 @@ class _MomentPageState extends State<MomentPage> {
       child: Scaffold(
         backgroundColor: isDark ? Palette.slate950 : Palette.slate50,
         appBar: AppBar(
+          leading: const AppBackButton(),
           backgroundColor: Colors.transparent,
           elevation: 0,
           title: Text(r.title, style: AppText.title.c(c.textPrimary)),
-          iconTheme: IconThemeData(color: c.textPrimary),
           actions: [
             BookmarkToggle(
               type: BookmarkType.moment,
@@ -92,14 +92,14 @@ class _MomentPageState extends State<MomentPage> {
                     r.arabic,
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
-                    style: AppText.scripture.c(c.textPrimary),
+                    style: AppText.arabic.c(c.textPrimary),
                   ),
                   if (r.note != null) ...[
                     const SizedBox(height: Space.lg),
                     Text(
                       r.note!,
                       textAlign: TextAlign.center,
-                      style: AppText.body.c(c.textSecondary),
+                      style: AppText.reading.c(c.textPrimary),
                     ),
                   ],
                   const SizedBox(height: Space.lg),

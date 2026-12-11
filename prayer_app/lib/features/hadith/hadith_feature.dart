@@ -17,6 +17,7 @@ import '../../core/prayer_schedule.dart' show faDigits;
 import '../../data/hadith_repository.dart' show HadithPackState;
 import '../../ui/design/design_system.dart';
 import '../../ui/hadith/hadith_widgets.dart';
+import '../../ui/moments/moment_carousel.dart' show MomentTag;
 import '../../ui/shell/tab_scaffold.dart';
 import '../../ui/widgets/bookmark_toggle.dart';
 import '../../ui/widgets/glass_card.dart';
@@ -87,16 +88,25 @@ class _HadithTabState extends State<HadithTab> {
                   onChanged: _onChanged,
                   textInputAction: TextInputAction.search,
                   style: AppText.body.c(c.textPrimary),
+                  // Same field as the Quran index search.
                   decoration: InputDecoration(
+                    isDense: true,
                     hintText: 'جست‌وجو در احادیث (فارسی یا عربی)',
-                    prefixIcon: const Icon(CupertinoIcons.search, size: 18),
+                    hintStyle: AppText.body.c(c.textMuted),
+                    prefixIcon: Icon(
+                      CupertinoIcons.search,
+                      size: 18,
+                      color: c.textMuted,
+                    ),
                     suffixIcon: _q.isEmpty
                         ? null
                         : IconButton(
+                            key: const ValueKey('hadithSearchClear'),
                             tooltip: 'پاک کردن',
-                            icon: const Icon(
-                              CupertinoIcons.clear_circled_solid,
+                            icon: Icon(
+                              CupertinoIcons.xmark_circle_fill,
                               size: 18,
+                              color: c.textMuted,
                             ),
                             onPressed: () {
                               _query.clear();
@@ -104,7 +114,7 @@ class _HadithTabState extends State<HadithTab> {
                             },
                           ),
                     filled: true,
-                    fillColor: c.subtleFill,
+                    fillColor: c.listSurface,
                     border: OutlineInputBorder(
                       borderRadius: Radii.mdBr,
                       borderSide: BorderSide.none,
@@ -485,6 +495,7 @@ class _HadithCategoryPageState extends State<HadithCategoryPage> {
                               key: ValueKey('hadithSub-${k ?? 'all'}'),
                               label: Text(
                                 k == null ? 'همه' : hadithSubTopics[k]!,
+                                style: AppText.label,
                               ),
                               selected: _sub == k,
                               onSelected: (_) => setState(() => _sub = k),
@@ -588,7 +599,11 @@ class _HadithDetailPageState extends State<HadithDetailPage> {
               IconButton(
                 key: const ValueKey('hadithCopy'),
                 tooltip: 'کپی',
-                icon: Icon(CupertinoIcons.doc_on_doc, color: c.textPrimary),
+                icon: Icon(
+                  CupertinoIcons.doc_on_doc,
+                  size: IconSizes.appBar,
+                  color: c.textPrimary,
+                ),
                 onPressed: () {
                   Clipboard.setData(
                     ClipboardData(
@@ -630,30 +645,44 @@ class _HadithDetailPageState extends State<HadithDetailPage> {
                     Space.xxxl,
                   ),
                   children: [
-                    if (h.title.isNotEmpty && h.title != h.persian) ...[
-                      Text(h.title, style: AppText.headline.c(c.textPrimary)),
+                    // Most titles are the opening of the translation; show
+                    // only a real heading, never the same words twice.
+                    if (_isHeading(h)) ...[
+                      Text(
+                        h.title,
+                        style: AppText.headline.copyWith(
+                          color: c.textPrimary,
+                          height: 1.6,
+                        ),
+                      ),
                       const SizedBox(height: Space.lg),
                     ],
                     if (h.arabic.isNotEmpty)
                       HadithArabicHero(hadith: h, isDark: isDark),
                     const SizedBox(height: Space.lg),
-                    Text(
-                      h.persian,
-                      style: AppText.translation.c(c.textPrimary),
-                    ),
+                    Text(h.persian, style: AppText.reading.c(c.textPrimary)),
                     const SizedBox(height: Space.lg),
                     Wrap(
                       spacing: Space.xs,
                       runSpacing: Space.xs,
                       children: [
                         if (h.grade.isNotEmpty)
-                          HadithTag(text: h.grade, color: c.active),
+                          MomentTag(
+                            text: h.grade,
+                            color: c.active,
+                            isDark: isDark,
+                          ),
                         if (h.takhrij.isNotEmpty)
-                          HadithTag(text: h.takhrij, color: c.textMuted),
+                          MomentTag(
+                            text: h.takhrij,
+                            color: c.textMuted,
+                            isDark: isDark,
+                          ),
                         if (h.sub.isNotEmpty && hadithSubTopics[h.sub] != null)
-                          HadithTag(
+                          MomentTag(
                             text: hadithSubTopics[h.sub]!,
                             color: c.accent,
+                            isDark: isDark,
                           ),
                       ],
                     ),
@@ -753,12 +782,26 @@ class _Section extends StatelessWidget {
             child: open
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      Space.md,
+                      Space.lg,
                       0,
-                      Space.md,
-                      Space.md,
+                      Space.lg,
+                      Space.lg,
                     ),
-                    child: Text(text, style: AppText.body.c(c.textSecondary)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, para) in _paragraphs(text).indexed)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: i == 0 ? 0 : Space.lg,
+                            ),
+                            child: Text(
+                              para,
+                              style: AppText.reading.c(c.textPrimary),
+                            ),
+                          ),
+                      ],
+                    ),
                   )
                 : const SizedBox(width: double.infinity),
           ),
@@ -766,4 +809,19 @@ class _Section extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Splits long text on line breaks into trimmed, non-empty paragraphs.
+List<String> _paragraphs(String text) => [
+  for (final p in text.split(RegExp(r'\n+')))
+    if (p.trim().isNotEmpty) p.trim(),
+];
+
+/// True when [Hadith.title] is a heading of its own, not just the first
+/// words of the translation.
+bool _isHeading(Hadith h) {
+  final t = h.title.trim();
+  if (t.isEmpty || t == h.persian.trim()) return false;
+  final head = t.length > 40 ? t.substring(0, 40) : t;
+  return !h.persian.contains(head);
 }

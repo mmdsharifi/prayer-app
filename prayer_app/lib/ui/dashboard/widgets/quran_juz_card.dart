@@ -133,7 +133,7 @@ class _QuranJuzCardState extends State<QuranJuzCard> {
                       width: double.infinity,
                       child: Text(
                         currentAyah?['ar'] ?? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                        style: AppText.scripture.c(isDark ? Palette.amber50 : c.textPrimary),
+                        style: AppText.arabicCompact.c(isDark ? Palette.amber50 : c.textPrimary),
                         textAlign: TextAlign.center,
                       ),
                     ),

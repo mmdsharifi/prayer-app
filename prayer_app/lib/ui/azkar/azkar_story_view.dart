@@ -158,12 +158,9 @@ class AzkarStoryView extends StatelessWidget {
                                   child: SelectableText(
                                     dhikr.arabic,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(
+                                    style: AppText.arabic.copyWith(
                                       color: isDark ? Palette.amber50 : c.textPrimary,
                                       fontSize: arabicFontSize,
-                                      fontWeight: FontWeight.w500,
-                                      height: 2.25,
-                                      letterSpacing: 0.2,
                                     ),
                                   ),
                                 ),
@@ -490,12 +487,13 @@ class AzkarStoryView extends StatelessWidget {
         const SizedBox(height: 5),
         SelectableText(
           content,
-          style: TextStyle(
-            color: isSmall ? (isDark ? Colors.white60 : Palette.slate500) : bodyText,
-            fontSize: isSmall ? 12.0 : 14.5,
-            fontWeight: isSmall ? FontWeight.w500 : FontWeight.w400,
-            height: 1.8,
-          ),
+          style: isSmall
+              ? AppText.label.copyWith(
+                  color: isDark ? Colors.white60 : Palette.slate500,
+                  fontWeight: FontWeight.w500,
+                  height: 1.8,
+                )
+              : AppText.reading.c(bodyText),
         ),
       ],
     );

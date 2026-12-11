@@ -294,11 +294,11 @@ void main() {
       expect(find.textContaining('اخلاص و معوذتین'), findsOneWidget);
 
       // Tap m2 three times to complete final dhikr
-      await tester.tap(find.text('Space ␣'));
+      await tester.tap(find.text('فاصله ␣'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Space ␣'));
+      await tester.tap(find.text('فاصله ␣'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Space ␣'));
+      await tester.tap(find.text('فاصله ␣'));
       await tester.pumpAndSettle();
 
       // Final item completed
@@ -423,7 +423,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Complete the single item
-      await tester.tap(find.text('Space ␣'));
+      await tester.tap(find.text('فاصله ␣'));
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
 
       // Celebratory dialog appears

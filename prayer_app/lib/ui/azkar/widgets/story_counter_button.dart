@@ -26,6 +26,8 @@ class StoryCounterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The keyboard hint only where a keyboard is likely (wide layouts).
+    final showKeyHint = MediaQuery.sizeOf(context).width >= 600;
     return PressableScale(
       onTap: onTap,
       pressedScale: 0.965,
@@ -57,7 +59,9 @@ class StoryCounterButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isDone ? CupertinoIcons.check_mark_circled_solid : CupertinoIcons.hand_draw_fill,
+              isDone
+                  ? CupertinoIcons.check_mark_circled_solid
+                  : CupertinoIcons.hand_draw_fill,
               color: Palette.white,
               size: 19,
             ),
@@ -75,22 +79,24 @@ class StoryCounterButton extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Palette.black.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(Radii.xs),
-              ),
-              child: const Text(
-                'Space ␣',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
+            if (showKeyHint) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Palette.black.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(Radii.xs),
+                ),
+                child: const Text(
+                  'فاصله ␣',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

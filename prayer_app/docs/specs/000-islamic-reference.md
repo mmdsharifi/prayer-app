@@ -653,12 +653,13 @@ named patterns. **No ad-hoc durations or curves**, and a lint test checks this (
 | Token | Value | Use |
 |---|---|---|
 | `AppText.quran` | Quran font, 22 base × user scale (0.8–1.6), height 2.1 | Quran Arabic |
-| `AppText.arabic` | Estedad/Vazirmatn 16, height 1.9 | dhikr and hadith Arabic outside the Quran |
-| `AppText.translation` | body 13.5, height 1.8, `textSecondary` | Persian translation |
+| `AppText.arabic` | 18, w500, height 2.1 | Arabic outside the Quran on every reading page (dhikr, hadith, moment) |
+| `AppText.arabicCompact` | 16, w600, height 1.9 | Arabic previews on Home cards |
+| `AppText.reading` | 15, w400, height 1.9, `textPrimary` | all Persian/Kurdish reading text: translations, explanation, benefits, virtue, tafsir; split on line breaks into paragraphs 16 apart. No `letterSpacing` on Arabic or Persian (joined scripts) |
 | `c.ayahHighlight` | `accent` @ 14% | playing or targeted ayah |
 | `Space.navBar` | 64 + safe area | bottom bar height, mini-player offset |
 
-- **TYPE-01** The new styles (`quran`, `arabic`, `translation`) exist in `AppText` with the line
+- **TYPE-01** The new styles (`quran`, `arabic`, `reading`) exist in `AppText` with the line
   heights above. `quran` scales with the user's setting (0.8–1.6, clamped).
 - **TYPE-02** `c.ayahHighlight` exists in both themes, and `Space.navBar` exists.
 

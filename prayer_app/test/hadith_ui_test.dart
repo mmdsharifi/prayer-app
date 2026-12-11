@@ -246,10 +246,10 @@ void main() {
       ),
     );
     expect(find.text(h.grade), findsOneWidget);
-    expect(find.text(h.explanation), findsNothing);
+    expect(find.text(h.explanation.split(RegExp(r"\n+")).first.trim()), findsNothing);
     await tester.tap(find.byKey(const ValueKey('hadithExplanation')));
     await tester.pumpAndSettle();
-    expect(find.text(h.explanation), findsOneWidget);
+    expect(find.text(h.explanation.split(RegExp(r"\n+")).first.trim()), findsOneWidget);
     expect(find.byKey(const ValueKey('bookmark-hadith-10420')), findsOneWidget);
     expect(find.byKey(const ValueKey('hadithCopy')), findsOneWidget);
   });

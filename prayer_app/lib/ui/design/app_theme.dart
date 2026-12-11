@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../core/scene_phase.dart';
 import 'app_colors.dart';
+import 'back_button.dart';
 import 'tokens.dart';
 
 abstract final class AppTheme {
@@ -21,6 +23,16 @@ abstract final class AppTheme {
       dividerColor: c.divider,
       textTheme: const TextTheme().apply(bodyColor: c.textPrimary, displayColor: c.textPrimary),
       iconTheme: IconThemeData(color: c.textPrimary, size: 16),
+      // Every top bar: centred title, one icon size, the same back chevron.
+      appBarTheme: AppBarTheme(
+        centerTitle: true,
+        foregroundColor: c.textPrimary,
+        iconTheme: IconThemeData(color: c.textPrimary, size: IconSizes.appBar),
+        actionsIconTheme: IconThemeData(color: c.textPrimary, size: IconSizes.appBar),
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const BackChevron(),
+      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(color: isDark ? Palette.slate800 : Palette.slate900, borderRadius: Radii.smBr),

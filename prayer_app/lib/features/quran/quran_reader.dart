@@ -237,10 +237,10 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                 : null,
             backgroundColor: isDark ? Palette.slate950 : Palette.slate50,
             appBar: AppBar(
+              leading: const AppBackButton(),
               backgroundColor: isDark ? Palette.slate950 : Palette.slate50,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              iconTheme: IconThemeData(color: c.textPrimary),
               title: meta == null
                   ? null
                   : Column(
@@ -275,7 +275,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                   key: const ValueKey('quranAa'),
                   tooltip: 'تنظیمات نمایش',
                   onPressed: () => _openSettings(isDark),
-                  icon: Text('Aa', style: AppText.title.c(c.textPrimary)),
+                  icon: const Icon(CupertinoIcons.slider_horizontal_3),
                 ),
                 const SizedBox(width: Space.sm),
               ],
@@ -659,7 +659,7 @@ class _AyahTileState extends State<_AyahTile> {
                     Text(
                       translation,
                       key: ValueKey('translation-${r.surah}-${r.ayah}'),
-                      style: AppText.translation.c(c.textSecondary),
+                      style: AppText.reading.c(c.textPrimary),
                     ),
                   ],
                   if (note != null && note.isNotEmpty)
@@ -706,7 +706,7 @@ class _AyahTileState extends State<_AyahTile> {
             overflow: _tafsirOpen
                 ? TextOverflow.visible
                 : TextOverflow.ellipsis,
-            style: AppText.body.c(c.textSecondary),
+            style: AppText.reading.c(c.textPrimary),
           ),
         ),
       ),

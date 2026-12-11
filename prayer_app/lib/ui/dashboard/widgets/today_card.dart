@@ -26,7 +26,7 @@ class TodayCard extends StatelessWidget {
     final kurdishMonth = kurdishMonthNames[(jt.month - 1).clamp(0, 11)];
     final kurdishYear = jt.year + 1321;
     final hijriMonth = hijriMonthNames[(hj.month - 1).clamp(0, 11)];
-    final gregMonth = gregorianMonthNamesEn[(now.month - 1).clamp(0, 11)];
+    final gregMonth = gregorianMonthNamesFa[(now.month - 1).clamp(0, 11)];
 
     final cardSubtitle = 'امروز، ${schedule.weekdayName} ${faDigits('${jt.day}')} ${schedule.monthName}';
 
@@ -62,8 +62,8 @@ class TodayCard extends StatelessWidget {
     );
 
     Widget gregCol = _buildDateColumn(
-      line1: '${now.day} $gregMonth',
-      line2: '${now.year}',
+      line1: '${faDigits('${now.day}')} $gregMonth',
+      line2: faDigits('${now.year}'),
       isDark: isDark,
     );
 

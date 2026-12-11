@@ -183,6 +183,12 @@ const hijriMonthNames = [
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذی‌القعده', 'ذی‌الحجه'
 ];
 
+/// Gregorian months as Persian readers write them.
+const gregorianMonthNamesFa = [
+  'ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن',
+  'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'
+];
+
 const gregorianMonthNamesEn = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -516,7 +522,7 @@ class PrayerSchedule {
     final weekdayName = persianWeekdays[now.weekday] ?? 'امروز';
     final monthName = monthNames[(jt.month - 1).clamp(0, 11)];
     final hijriMonthName = hijriMonthNames[(hj.month - 1).clamp(0, 11)];
-    final gregMonthName = gregorianMonthNamesEn[(now.month - 1).clamp(0, 11)];
+    final gregMonthName = gregorianMonthNamesFa[(now.month - 1).clamp(0, 11)];
     final kurdishMonth = kurdishMonthNames[(jt.month - 1).clamp(0, 11)];
     final kurdishYear = jt.year + 1321;
     final kurdishDate = '${faDigits('${jt.day}')}ی $kurdishMonthی ${faDigits('$kurdishYear')}';
@@ -525,7 +531,7 @@ class PrayerSchedule {
 
     final solarStr = '$weekdayName ${faDigits('${jt.day}')} $monthName ${faDigits('${jt.year}')}';
     final hijriStr = '${faDigits('${hj.day}')} $hijriMonthName ${faDigits('${hj.year}')}';
-    final gregStr = '${now.day} $gregMonthName ${now.year}';
+    final gregStr = '${faDigits('${now.day}')} $gregMonthName ${faDigits('${now.year}')}';
     final fullDateLine = 'امروز: $solarStr • $hijriStr • $gregStr';
 
     Map<String, String> timesFor(({int year, int month, int day}) d) {

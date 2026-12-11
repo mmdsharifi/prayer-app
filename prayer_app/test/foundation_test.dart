@@ -128,10 +128,11 @@ void main() {
       expect(AppText.quran(1.5).fontSize, 33);
       expect(AppText.quran(9).fontSize, 22 * 1.6, reason: 'scale clamps at 1.6');
       expect(AppText.quran(0.1).fontSize, 22 * 0.8, reason: 'scale clamps at 0.8');
-      expect(AppText.arabic.fontSize, 16);
-      expect(AppText.arabic.height, 1.9);
-      expect(AppText.translation.fontSize, 13.5);
-      expect(AppText.translation.height, 1.8);
+      expect(AppText.arabic.fontSize, 18);
+      expect(AppText.arabic.height, 2.1);
+      expect(AppText.reading.fontSize, 15);
+      expect(AppText.reading.height, 1.9);
+      expect(AppText.reading.fontWeight, FontWeight.w400);
     });
 
     test('TYPE-02 ayah highlight role in both themes, and nav bar height', () {

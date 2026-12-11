@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app/app_router.dart';
@@ -45,6 +46,11 @@ class _PrayerAppState extends State<PrayerApp> {
       theme: AppTheme.build(isDark: false),
       darkTheme: AppTheme.build(isDark: true),
       routerConfig: _router,
+      // Persian for Flutter's own strings (tooltips, copy/select menus)
+      // until I18N (M10) adds ar and ckb.
+      locale: const Locale('fa'),
+      supportedLocales: const [Locale('fa')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: appDirectionBuilder,
     ),
   );

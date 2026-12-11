@@ -6,7 +6,7 @@ import '../../app/app_session.dart';
 import '../../core/bookmarks.dart';
 import '../../core/prayer_schedule.dart' show faDigits;
 import '../../ui/design/design_system.dart';
-import '../../ui/shell/tab_scaffold.dart';
+import '../../ui/shell/overlay_page_frame.dart';
 import '../../ui/widgets/glass_card.dart';
 
 /// `/me/bookmarks` (BMK-02): every saved item, newest first, filtered by
@@ -99,10 +99,11 @@ class _BookmarksPageState extends State<BookmarksPage> {
     final isDark = session.isDark(context);
     final c = AppColors.of(isDark);
     final store = session.bookmarks;
-    return TabScaffold(
+    return OverlayPageFrame(
       title: 'نشان‌شده‌ها',
-      showBack: true,
-      child: ListenableBuilder(
+      isDark: isDark,
+      backKey: const ValueKey('bookmarksBack'),
+      body: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
           final items = store.items(_type);
@@ -128,6 +129,7 @@ class _BookmarksPageState extends State<BookmarksPage> {
                             t == null
                                 ? 'همه (${faDigits('${store.items().length}')})'
                                 : t.label,
+                            style: AppText.label,
                           ),
                           selected: _type == t,
                           onSelected: (_) => setState(() => _type = t),

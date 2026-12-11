@@ -422,7 +422,7 @@ class MomentCard extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.arabic.c(c.textPrimary),
+                  style: AppText.arabicCompact.c(c.textPrimary),
                 ),
               ),
             ),

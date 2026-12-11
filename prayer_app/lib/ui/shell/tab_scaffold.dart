@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_session.dart';
@@ -75,9 +74,8 @@ class TabScaffold extends StatelessWidget {
                               key: const ValueKey('tabBack'),
                               tooltip: 'بازگشت',
                               onPressed: () => Navigator.of(context).maybePop(),
-                              icon: Icon(
-                                CupertinoIcons.chevron_back,
-                                size: 20,
+                              icon: BackChevron(
+                                size: IconSizes.appBar,
                                 color: c.textPrimary,
                               ),
                             ),
