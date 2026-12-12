@@ -14,6 +14,7 @@ import '../core/quran/quran.dart';
 import '../features/quran/quran_packs_page.dart';
 import '../features/quran/quran_reader.dart';
 import '../features/quran/quran_tab.dart';
+import '../features/specimen/type_specimen_page.dart';
 import '../ui/design/design_system.dart';
 import '../ui/shell/app_shell.dart';
 
@@ -25,6 +26,12 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
     navigatorKey: rootKey,
     initialLocation: initialLocation,
     routes: [
+      // Temporary font comparison for the English brand (not linked).
+      GoRoute(
+        path: '/specimen',
+        parentNavigatorKey: rootKey,
+        builder: (_, _) => const TypeSpecimenPage(),
+      ),
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
         navigatorContainerBuilder: (context, shell, children) =>

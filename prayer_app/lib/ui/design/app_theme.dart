@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/scene_phase.dart';
 import 'app_colors.dart';
+import 'app_fonts.dart';
 import 'back_button.dart';
 import 'tokens.dart';
 
 abstract final class AppTheme {
-  static ThemeData build({required bool isDark}) {
+  /// [locale] picks the font family (TYPE-03); Persian until I18N (M10).
+  static ThemeData build({required bool isDark, Locale locale = const Locale('fa')}) {
     final c = AppColors.of(isDark);
     final scheme = ColorScheme.fromSeed(
       seedColor: c.accent,
@@ -15,7 +17,8 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: isDark ? Brightness.dark : Brightness.light,
-      fontFamily: 'Estedad',
+      fontFamily: AppFonts.ui(locale),
+      fontFamilyFallback: AppFonts.fallback(locale),
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.transparent,
       splashColor: c.splash,

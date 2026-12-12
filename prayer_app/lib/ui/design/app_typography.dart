@@ -1,4 +1,6 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
+
+import 'app_fonts.dart';
 
 /// Type scale (Estedad, Persian-first). Sizes are the ones the app already
 /// converged on, collapsed from 18 ad-hoc values to 8 steps.
@@ -70,6 +72,19 @@ abstract final class AppText {
   /// virtue, tafsir. Regular weight and airy lines for long paragraphs.
   static const reading = TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.9);
 
+  // Brand moments (TYPE-04): apply with `.brand(context)` so Latin gets the
+  // rounded face and RTL scripts keep Estedad. Only w600/w700 are bundled
+  // for the rounded face.
+
+  /// App name and hero lines (store shots, onboarding, share cards).
+  static const brandHero = TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -1.2);
+
+  /// Brand headings inside cards.
+  static const brandTitle = TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.4);
+
+  /// A quoted line on a share card (verse or hadith translation).
+  static const brandLine = TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.35);
+
   /// Tiny tags.
   static const micro = TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.2);
 }
@@ -78,5 +93,14 @@ extension TextStyleColor on TextStyle {
   TextStyle c(Color color) => copyWith(color: color);
 
   /// Fixed-width digits so changing numbers don't jitter.
+  /// The locale's brand face (TYPE-04): rounded Latin, Estedad for RTL.
+  TextStyle brand(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context) ?? const Locale('fa');
+    return copyWith(
+      fontFamily: AppFonts.brand(locale),
+      fontFamilyFallback: AppFonts.fallback(locale),
+    );
+  }
+
   TextStyle get tabular => copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

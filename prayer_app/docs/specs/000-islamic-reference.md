@@ -700,6 +700,20 @@ named patterns. **No ad-hoc durations or curves**, and a lint test checks this (
   heights above. `quran` scales with the user's setting (0.8–1.6, clamped).
 - **TYPE-02** `c.ayahHighlight` exists in both themes, and `Space.navBar` exists.
 
+### 7.3 Brand typeface (Latin)
+The English brand face is **Google Sans Flex** (SIL OFL, no Reserved Font Name). "Google Sans" is a
+Google trademark, so the app calls the bundled families `AppSans` and `AppSansRounded` and never
+names the font in its UI or marketing.
+
+- **TYPE-03** **Font follows the script:** Latin locales (en, later tr, id, ms) use `AppSans` (static
+  instances at roundness 15, optical size 14, w400–w800). RTL locales (fa, ar, ckb, ur) keep
+  Estedad. Each lists the other as fallback, then Amiri Quran. `AppTheme.build(locale:)` sets it.
+- **TYPE-04** **Brand moments** (app name, hero lines, share cards) use `AppText.brandHero` /
+  `brandTitle` / `brandLine` through `.brand(context)`: `AppSansRounded` (roundness 60, optical
+  size 36, w600/w700) in Latin, Estedad in RTL. Everything else stays on the UI face.
+- **TYPE-05** **Bundled, Latin only:** the brand fonts are subsets bundled under `assets/fonts`
+  (no network), regenerated with `tool/make_brand_fonts.py`; the OFL travels with them.
+
 Quran font: **Amiri Quran** (SIL OFL, freely bundleable) as the default Unicode Uthmani font.
 *KFGQPC Uthmanic Script Hafs* looks better, but its licence is unclear (Appendix A). Use it only
 with written permission. Per-page QPC glyph fonts (true mushaf layout) are out of scope until

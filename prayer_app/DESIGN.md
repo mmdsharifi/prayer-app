@@ -25,6 +25,8 @@ Get them with `AppColors.of(isDark)` or `context.colors` (under `AppTheme`).
 ## Type scale (`AppText`)
 `display 24` · `headline 17.5` · `title 15.5` · `cardTitle 13.5` · `body 12.5` · `label 11.5` · `caption 10.5` · `micro 9.5`
 Use `AppText.body.c(c.textSecondary)`.
+Faces follow the script (spec 000 §7.3): Estedad for fa/ar/ckb/ur, `AppSans` (Google Sans Flex, roundness 15) for Latin locales.
+Brand moments only (app name, hero lines, share cards): `AppText.brandHero 40` · `brandTitle 24` · `brandLine 19`, applied with `.brand(context)`, which picks `AppSansRounded` (roundness 60) in Latin and Estedad in RTL.
 Scripture: `AppText.quran(scale)` (22 × user scale 0.8–1.6, line height 2.1), `arabic` 16 / 1.9, `translation` 13.5 / 1.8. Never use the UI scale for Qur'an text.
 
 ## Layout & shape
