@@ -2,6 +2,19 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-12 — M6 second review
+- Web reminders go through the service worker (`registration.showNotification`); Android
+  Chrome and iOS Home-Screen apps reject `new Notification()`. `sw.js` handles
+  `notificationclick`: it focuses an open tab and posts `{type: 'notification-tap', route}`, or
+  opens `./#route`. The constructor stays as a fallback, both inside try/catch.
+- `ReminderScheduler.replan` catches every error in the queue (a throw used to leave `_queue`
+  failed and skip all later replans) and does nothing after dispose.
+- Muhasaba deed groups use two columns when the card is ≥ 560 px wide (MHS-01), so counters
+  stay beside their titles on desktop.
+- Still open from the review: reminder offer shown where notifications aren't supported;
+  no hint when OS permission is revoked later; import drops unknown deed ids silently;
+  baseline and journal saved in two writes; an open page doesn't roll over at midnight/maghrib.
+
 ## 2026-12-12 — M6 review fixes
 - Muhasaba auto counts are additive: `MuhasabaSession` keeps what each source showed (KV
   `muhasaba.seen`, per calendar day) and adds only the growth to the current Muhasaba day

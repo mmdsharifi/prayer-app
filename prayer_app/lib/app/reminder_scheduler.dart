@@ -58,9 +58,20 @@ class ReminderScheduler extends ChangeNotifier {
 
   /// Rebuilds the rolling window (NTF-02). Nothing is touched while every
   /// reminder is off and nothing was scheduled.
-  Future<void> replan() => _queue = _queue.then((_) => _replan());
+  ///
+  /// A failed replan is logged and never blocks the ones after it.
+  Future<void> replan() => _queue = _queue.then((_) async {
+    try {
+      await _replan();
+    } catch (e) {
+      debugPrint('reminders: replan failed ($e)');
+    }
+  });
+
+  bool _disposed = false;
 
   Future<void> _replan() async {
+    if (_disposed) return;
     final s = settings.value;
     final plan = s.reminders.isEmpty
         ? const <ReminderSlot>[]
@@ -81,7 +92,7 @@ class ReminderScheduler extends ChangeNotifier {
     } catch (e) {
       debugPrint('reminders: scheduling failed ($e)');
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   static List<int> _ids(List<ReminderSlot> p) => [for (final s in p) s.id];
@@ -117,12 +128,13 @@ class ReminderScheduler extends ChangeNotifier {
 
   Future<void> markOffered() async {
     _offered = true;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     await (await _store()).setJson(offeredKey, true);
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _hourly?.cancel();
     _tapSub?.cancel();
     _routes.close();

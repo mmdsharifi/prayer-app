@@ -264,6 +264,9 @@ class _ReviewButton extends StatelessWidget {
 }
 
 /// MHS-01: a group of deeds, each with a stepper or a check.
+/// Card content width from which deed groups use two columns.
+const double _twoColumnWidth = 560;
+
 class _DeedGroup extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -291,7 +294,31 @@ class _DeedGroup extends StatelessWidget {
         children: [
           CardTitle(title, subtitle: subtitle, icon: icon, isDark: isDark),
           const SizedBox(height: Space.xs),
-          for (final d in deeds) DeedRow(deed: d, m: m, date: date),
+          // On wide screens one long column puts each counter far from its
+          // title, so the deeds split into two columns (the first half on
+          // the reading side).
+          LayoutBuilder(
+            builder: (context, box) {
+              Widget column(Iterable<Deed> ds) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final d in ds) DeedRow(deed: d, m: m, date: date),
+                ],
+              );
+              if (box.maxWidth < _twoColumnWidth || deeds.length < 2) {
+                return column(deeds);
+              }
+              final half = (deeds.length + 1) ~/ 2;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: column(deeds.take(half))),
+                  const SizedBox(width: Space.xl),
+                  Expanded(child: column(deeds.skip(half))),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );

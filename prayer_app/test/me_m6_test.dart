@@ -17,6 +17,7 @@ import 'package:prayer_app/data/islamic_data_repository.dart';
 import 'package:prayer_app/data/kv_store.dart';
 import 'package:prayer_app/data/notify/local_notifier.dart';
 import 'package:prayer_app/features/me/me_tab.dart';
+import 'package:prayer_app/features/me/muhasaba_page.dart' show DeedRow;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/fake_audio.dart';
 import 'helpers/hadith_fakes.dart';
@@ -336,6 +337,24 @@ void main() {
     ) async {
       await _pumpApp(tester, size: const Size(375, 812));
       await _until(tester, find.byKey(const ValueKey('deed-jamaat')));
+      expect(tester.takeException(), isNull);
+      _session.dispose();
+    });
+
+    testWidgets('MHS-01 a wide screen keeps each counter beside its title', (
+      tester,
+    ) async {
+      double columns(WidgetTester t) => t
+          .widgetList<DeedRow>(find.byType(DeedRow))
+          .map((w) => t.getTopRight(find.byWidget(w)).dx.roundToDouble())
+          .toSet()
+          .length
+          .toDouble();
+      await _pumpApp(tester, size: const Size(1280, 800));
+      await _until(tester, find.byKey(const ValueKey('deed-jamaat')));
+      expect(columns(tester), 2, reason: 'deeds split into two columns');
+      final row = tester.getSize(find.byKey(const ValueKey('deed-jamaat')));
+      expect(row.width, lessThan(360));
       expect(tester.takeException(), isNull);
       _session.dispose();
     });

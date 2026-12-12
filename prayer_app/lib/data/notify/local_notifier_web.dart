@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:web/web.dart' as web;
 
 import '../../core/app_settings.dart' show AppClock;
@@ -49,15 +50,62 @@ class _WebNotifier implements LocalNotifier {
 
   void _show(ReminderSlot s) {
     if (web.Notification.permission != 'granted') return;
-    final n = web.Notification(
-      s.title,
-      web.NotificationOptions(body: s.body, tag: '${s.kind.name}-${s.id}'),
+    unawaited(_showAsync(s));
+  }
+
+  /// Android Chrome and iOS Home-Screen apps reject `new Notification()`
+  /// ("Illegal constructor"); they only show notifications through the
+  /// service worker, which reports taps back with a message.
+  Future<void> _showAsync(ReminderSlot s) async {
+    final options = web.NotificationOptions(
+      body: s.body,
+      tag: '${s.kind.name}-${s.id}',
+      data: s.route.toJS,
     );
-    n.onclick = ((web.Event _) {
-      web.window.focus();
-      _taps.add(s.route);
-      n.close();
-    }).toJS;
+    try {
+      if (_hasServiceWorker) {
+        final reg = await web.window.navigator.serviceWorker
+            .getRegistration()
+            .toDart;
+        if (reg != null) {
+          _listenToWorker();
+          await reg.showNotification(s.title, options).toDart;
+          return;
+        }
+      }
+    } catch (e) {
+      debugPrint('reminders: service worker notification failed ($e)');
+    }
+    try {
+      final n = web.Notification(s.title, options);
+      n.onclick = ((web.Event _) {
+        web.window.focus();
+        _taps.add(s.route);
+        n.close();
+      }).toJS;
+    } catch (e) {
+      debugPrint('reminders: notification failed ($e)');
+    }
+  }
+
+  bool get _hasServiceWorker =>
+      (globalContext['navigator'] as JSObject).has('serviceWorker');
+
+  bool _listening = false;
+  void _listenToWorker() {
+    if (_listening) return;
+    _listening = true;
+    web.window.navigator.serviceWorker.addEventListener(
+      'message',
+      ((web.MessageEvent e) {
+        final data = e.data;
+        if (data == null || !data.isA<JSObject>()) return;
+        final o = data as JSObject;
+        if ((o['type'] as JSString?)?.toDart != 'notification-tap') return;
+        final route = (o['route'] as JSString?)?.toDart;
+        if (route != null && !_taps.isClosed) _taps.add(route);
+      }).toJS,
+    );
   }
 
   @override

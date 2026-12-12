@@ -54,6 +54,23 @@ self.addEventListener('message', (event) => {
   }));
 });
 
+// Reminder taps (NTF-06): focus an open app and tell it where to go, or
+// open the app at that route.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const route = typeof event.notification.data === 'string' ? event.notification.data : '/';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (new URL(c.url).origin !== self.location.origin) continue;
+      await c.focus();
+      c.postMessage({ type: 'notification-tap', route });
+      return;
+    }
+    await self.clients.openWindow(`./#${route}`);
+  })());
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;

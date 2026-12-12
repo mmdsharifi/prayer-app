@@ -329,5 +329,35 @@ void main() {
         expect(native.calls, 1, reason: 'an unchanged plan is left alone');
       },
     );
+
+    test('NTF-02 a replan that throws does not block later ones', () async {
+      final n = _FlakyNotifier();
+      var broken = true;
+      final r = ReminderScheduler(
+        notifier: n,
+        settings: SettingsController(
+          AppSettings.defaults.copyWith(reminders: {ReminderKind.morning}),
+        ),
+        timesOn: (day) {
+          if (broken) throw StateError('no prayer times yet');
+          return _times(day);
+        },
+        store: () async => MemoryKeyValueStore(),
+        clock: () => DateTime(2026, 12, 12, 9),
+      );
+      await r.replan();
+      expect(r.scheduled, isEmpty);
+      broken = false;
+      await r.replan();
+      expect(r.scheduled, isNotEmpty, reason: 'the queue kept running');
+    });
+
+    test('NTF-02 a replan after dispose does nothing', () async {
+      final n = _FlakyNotifier();
+      final r = scheduler(n);
+      r.dispose();
+      await r.replan();
+      expect(n.calls, 0);
+    });
   });
 }
