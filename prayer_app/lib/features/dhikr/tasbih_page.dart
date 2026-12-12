@@ -243,21 +243,24 @@ class _TasbihPageState extends State<TasbihPage> {
         onTap: onTap,
         child: AnimatedContainer(
           duration: Motion.of(context, Motion.press).duration,
-          // The phrase row stretches chips to its height; keep text centred.
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
-            vertical: Space.sm,
-          ),
+          // At least a 44pt tap target, sized to the label otherwise.
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
           decoration: BoxDecoration(
             color: selected ? c.accentSoft : c.subtleFill,
             borderRadius: BorderRadius.circular(Radii.pill),
             border: Border.all(color: selected ? c.accent : c.divider),
           ),
-          child: Text(
-            label,
-            style: (style ?? AppText.label).c(
-              selected ? c.accent : c.textSecondary,
+          // Factors of 1: hug the label, centred in the minimum box (and in
+          // the phrase row, which stretches chips to its height).
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: (style ?? AppText.label).c(
+                selected ? c.accent : c.textSecondary,
+              ),
             ),
           ),
         ),

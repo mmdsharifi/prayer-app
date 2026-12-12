@@ -190,8 +190,9 @@ class _DhikrTabState extends State<DhikrTab> {
                                     crossAxisCount: wide ? 8 : 2,
                                     mainAxisSpacing: Space.itemGap,
                                     crossAxisSpacing: Space.itemGap,
-                                    childAspectRatio: wide ? 1.15 : 1,
-                                    mainAxisExtent: wide ? null : 60,
+                                    // Fixed heights: room for an icon and a
+                                    // two-line title (wide), or one row.
+                                    mainAxisExtent: wide ? 112 : 60,
                                   ),
                               itemCount: lib.situations.length,
                               itemBuilder: (context, i) => _SituationTile(
@@ -446,7 +447,7 @@ class _SituationTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.label.c(c.textPrimary),
+                  style: AppText.label.copyWith(height: 1.4).c(c.textPrimary),
                 ),
               ],
             ),
