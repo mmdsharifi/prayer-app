@@ -15,6 +15,18 @@ DateTime parseIsoDate(String s) {
   return DateTime(p[0], p[1], p[2]);
 }
 
+/// True for a real `yyyy-mm-dd` date ("2026-02-31" and "2026-1-5" are not).
+bool isIsoDate(String s) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s)) return false;
+  return isoDate(parseIsoDate(s)) == s;
+}
+
+/// The calendar date [days] after [d] (negative: before). Built from the
+/// date's parts, so a daylight-saving change can't skip or repeat a day as
+/// adding `Duration(days: n)` can.
+DateTime addDays(DateTime d, int days) =>
+    DateTime(d.year, d.month, d.day + days);
+
 /// The Muhasaba day [now] belongs to (MHS-06). With [DayBoundary.maghrib]
 /// the day turns at [maghrib] ("HH:mm" today), so the evening counts
 /// towards the next date, as the Islamic day does.
@@ -28,7 +40,7 @@ String muhasabaDay(
     final p = maghrib.split(':');
     final h = int.tryParse(p[0]), m = int.tryParse(p.length > 1 ? p[1] : '');
     if (h != null && m != null && now.hour * 60 + now.minute >= h * 60 + m) {
-      return isoDate(today.add(const Duration(days: 1)));
+      return isoDate(addDays(today, 1));
     }
   }
   return isoDate(today);
@@ -40,7 +52,7 @@ typedef DayTotals = ({String date, int good, int avoid});
 /// The private daily review, stored only on this device (MHS-05, MHS-07):
 /// `{days: {date: {deedId: count}}, manual: {date: [deedId]}, reviewed: [date]}`.
 ///
-/// Counts the app knows (MHS-02) are written by [syncAuto]; once the user
+/// Counts the app knows (MHS-02) are added by [addAuto]; once the user
 /// changes an item by hand that day, their number stays.
 class MuhasabaJournal extends ChangeNotifier {
   static const storageKey = 'muhasaba';
@@ -104,10 +116,25 @@ class MuhasabaJournal extends ChangeNotifier {
     'reviewed': _reviewed.toList()..sort(),
   };
 
+  /// Writes run in order, so an older copy can never land after a newer
+  /// one (or after [clear]).
+  Future<void> _writes = Future.value();
+
+  /// Resolves once everything changed so far is on disk.
+  Future<void> get saved => _writes;
+
+  void _write(Future<void> Function(KeyValueStore s) op) {
+    _writes = _writes.then((_) async => op(await _store())).catchError((
+      Object e,
+    ) {
+      debugPrint('muhasaba: saving failed ($e)');
+    });
+  }
+
   void _save() {
     notifyListeners();
     final json = toJson();
-    _store().then((s) => s.setJson(storageKey, json));
+    _write((s) => s.setJson(storageKey, json));
   }
 
   /// Every date with something recorded, oldest first.
@@ -134,23 +161,17 @@ class MuhasabaJournal extends ChangeNotifier {
     _save();
   }
 
-  /// Writes the counts the app knows for [date], except items the user set.
-  void syncAuto(String date, Map<String, int> auto) {
+  /// Adds [delta] of [deed], done just now, to [date] (MHS-02). Items the
+  /// user set by hand that day keep their number.
+  void addAuto(String date, Deed deed, int delta) {
+    if (delta <= 0 || isManual(date, deed.id)) return;
     final day = _days.putIfAbsent(date, () => {});
-    final manual = _manual[date] ?? const {};
-    var changed = false;
-    for (final e in auto.entries) {
-      if (manual.contains(e.key)) continue;
-      final current = day[e.key] ?? 0;
-      if (current == e.value) continue;
-      if (e.value <= 0) {
-        day.remove(e.key);
-      } else {
-        day[e.key] = e.value;
-      }
-      changed = true;
-    }
-    if (changed) _save();
+    final max = deed.max;
+    final v = (day[deed.id] ?? 0) + delta;
+    final next = max != null && v > max ? max : v;
+    if (next == day[deed.id]) return;
+    day[deed.id] = next;
+    _save();
   }
 
   bool isReviewed(String date) => _reviewed.contains(date);
@@ -169,7 +190,7 @@ class MuhasabaJournal extends ChangeNotifier {
     return [
       for (var i = days - 1; i >= 0; i--)
         () {
-          final date = isoDate(last.subtract(Duration(days: i)));
+          final date = isoDate(addDays(last, -i));
           var g = 0, a = 0;
           for (final e in (_days[date] ?? const <String, int>{}).entries) {
             if (good.contains(e.key)) {
@@ -195,7 +216,7 @@ class MuhasabaJournal extends ChangeNotifier {
     for (final deed in catalog.good) {
       var n = 0;
       for (var i = 0; i < days; i++) {
-        final date = isoDate(last.subtract(Duration(days: i)));
+        final date = isoDate(addDays(last, -i));
         if ((_days[date]?[deed.id] ?? 0) > 0) n++;
       }
       if (n > 0 && (best == null || n > best.days)) {
@@ -205,21 +226,70 @@ class MuhasabaJournal extends ChangeNotifier {
     return best;
   }
 
-  /// Replaces everything with an exported copy (SET-02 import). Returns
-  /// false, changing nothing, when [json] isn't a journal.
-  bool importJson(Object? json) {
-    if (json is! Map || json['days'] is! Map) return false;
-    _read(json);
+  /// Replaces everything with an exported copy (SET-02 import). Only real
+  /// dates, known deeds and positive counts (capped at the deed's maximum)
+  /// are kept. Returns how many days were restored, or null, changing
+  /// nothing, when [json] isn't a journal.
+  int? importJson(Object? json, DeedCatalog catalog) {
+    if (json is! Map || json['days'] is! Map) return null;
+    final days = <String, Map<String, int>>{};
+    for (final d in (json['days'] as Map).entries) {
+      final date = '${d.key}';
+      if (!isIsoDate(date) || d.value is! Map) continue;
+      final counts = <String, int>{};
+      for (final e in (d.value as Map).entries) {
+        final deed = catalog.byId('${e.key}');
+        final v = e.value;
+        if (deed == null || v is! int || v <= 0) continue;
+        final max = deed.max;
+        counts[deed.id] = max != null && v > max ? max : v;
+      }
+      if (counts.isNotEmpty) days[date] = counts;
+    }
+    final source = json['days'] as Map;
+    if (source.isNotEmpty && days.isEmpty) return null;
+    final manual = <String, Set<String>>{};
+    final m = json['manual'];
+    if (m is Map) {
+      for (final d in m.entries) {
+        final date = '${d.key}';
+        if (!isIsoDate(date) || d.value is! List) continue;
+        manual[date] = {
+          for (final id in d.value as List)
+            if (catalog.byId('$id') != null) '$id',
+        };
+      }
+    }
+    final reviewed = <String>{};
+    final r = json['reviewed'];
+    if (r is List) {
+      for (final date in r) {
+        if (date is String && isIsoDate(date)) reviewed.add(date);
+      }
+    }
+    _days
+      ..clear()
+      ..addAll(days);
+    _manual
+      ..clear()
+      ..addAll(manual);
+    _reviewed
+      ..clear()
+      ..addAll(reviewed);
     _save();
-    return true;
+    return days.length;
   }
 
+  /// Whether anything is recorded (import asks before replacing it).
+  bool get isEmpty => _days.values.every((d) => d.isEmpty) && _reviewed.isEmpty;
+
   /// Delete all (MHS-07).
-  Future<void> clear() async {
+  Future<void> clear() {
     _days.clear();
     _manual.clear();
     _reviewed.clear();
     notifyListeners();
-    await (await _store()).remove(storageKey);
+    _write((s) => s.remove(storageKey));
+    return _writes;
   }
 }

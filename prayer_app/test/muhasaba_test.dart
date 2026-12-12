@@ -68,12 +68,14 @@ void main() {
       final j = MuhasabaJournal(() async => MemoryKeyValueStore());
       await j.load();
       final c = _catalog();
-      j.syncAuto('2026-12-12', {'morning': 1, 'istighfar': 10});
+      j.addAuto('2026-12-12', c.byId('morning')!, 1);
+      j.addAuto('2026-12-12', c.byId('istighfar')!, 10);
       expect(j.count('2026-12-12', 'istighfar'), 10);
       j.setCount('2026-12-12', c.byId('istighfar')!, 13);
-      j.syncAuto('2026-12-12', {'istighfar': 20, 'morning': 0});
+      j.addAuto('2026-12-12', c.byId('istighfar')!, 7);
       expect(j.count('2026-12-12', 'istighfar'), 13, reason: 'manual wins');
-      expect(j.count('2026-12-12', 'morning'), 0, reason: 'auto follows');
+      j.addAuto('2026-12-12', c.byId('morning')!, 1);
+      expect(j.count('2026-12-12', 'morning'), 1, reason: 'a check is max 1');
       j.setCount('2026-12-12', c.byId('morning')!, 5);
       expect(j.count('2026-12-12', 'morning'), 1, reason: 'a check is max 1');
     });
@@ -119,8 +121,8 @@ void main() {
       final export = jsonDecode(jsonEncode(j.toJson()));
       await j.clear();
       expect(j.dates, isEmpty);
-      expect(j.importJson({'nope': 1}), isFalse);
-      expect(j.importJson(export), isTrue);
+      expect(j.importJson({'nope': 1}, _catalog()), isNull);
+      expect(j.importJson(export, _catalog()), 1);
       expect(j.count('2026-12-12', 'quran'), 2);
     });
   });

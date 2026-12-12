@@ -217,13 +217,14 @@ class QuranSession extends ChangeNotifier {
     }
   }
 
-  /// Saved on every scroll settle (QRN-04).
-  Future<void> savePosition(AyahRef r) async {
+  /// Saved on every scroll settle (QRN-04). With [countPage] the page
+  /// counts as read today (MHS-02): only after the reader scrolled there.
+  Future<void> savePosition(AyahRef r, {bool countPage = true}) async {
+    final m = meta;
+    if (countPage && m != null) unawaited(reading.add(m.pageOf(r)));
     if (r == position) return;
     position = r;
     notifyListeners();
-    final m = meta;
-    if (m != null) unawaited(reading.add(m.pageOf(r)));
     await (await _store()).setJson(_positionKey, r.toJson());
   }
 

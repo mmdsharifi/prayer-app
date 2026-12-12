@@ -416,8 +416,9 @@ Inspired by the HTML's «محاسبه اعمال روزانه». Private, local 
   consistent deed". Data is stored per day: `{date: {deedId: count}}`, a richer format than the
   HTML's totals, so charts can recompute.
 - **MHS-06** A day closes at **maghrib** (Islamic day) or midnight, set in Settings; the default
-  is midnight for simplicity. After maghrib the next day's record starts empty; the app's own
-  counts (calendar-day sources) fill it again from midnight.
+  is midnight for simplicity. After maghrib the next day's record starts empty; what the app
+  counts from then on (adhkar, the free counter, Quran pages) is added to it, so nothing done
+  between maghrib and midnight is lost.
 - **MHS-07** A privacy line is always visible: "Only on this device". Export and delete-all are in
   Settings.
 

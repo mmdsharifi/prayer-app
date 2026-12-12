@@ -370,6 +370,21 @@ void main() {
       expect(p.ayah, greaterThan(5));
     });
 
+    testWidgets('MHS-02 opening the reader counts no page; scrolling does', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/quran/18/10');
+      await tester.pumpAndSettle();
+      final reading = _session.quran.reading;
+      expect(reading.pagesToday, 0, reason: 'sent there, not read yet');
+      await tester.drag(
+        find.byKey(const ValueKey('quranReader')),
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      expect(reading.pagesToday, greaterThan(0));
+    });
+
     testWidgets('QRN-04 Continue reading opens the saved ayah', (tester) async {
       await pumpApp(
         tester,

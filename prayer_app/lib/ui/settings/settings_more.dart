@@ -120,7 +120,8 @@ extension _MoreSettings on _SettingsBody {
   );
 
   Widget _dataSection(BuildContext context, AppSession session) {
-    final journal = session.muhasaba.journal;
+    final muhasaba = session.muhasaba;
+    final journal = muhasaba.journal;
     void say(String text) => ScaffoldMessenger.maybeOf(
       context,
     )?.showSnackBar(SnackBar(content: Text(text)));
@@ -149,7 +150,7 @@ extension _MoreSettings on _SettingsBody {
               key: const ValueKey('muhasabaImport'),
               icon: const Icon(CupertinoIcons.arrow_down_doc, size: 16),
               label: Text('بازگردانی', style: AppText.label),
-              onPressed: () => _importDialog(context, journal, say),
+              onPressed: () => _importDialog(context, muhasaba, say),
             ),
             TextButton.icon(
               key: const ValueKey('muhasabaDeleteAll'),
@@ -161,7 +162,8 @@ extension _MoreSettings on _SettingsBody {
                   builder: (ctx) => AlertDialog(
                     title: const Text('حذف همهٔ محاسبه‌ها؟'),
                     content: const Text(
-                      'همهٔ روزهای ثبت‌شده از این دستگاه پاک می‌شود و برنمی‌گردد.',
+                      'همهٔ روزهای ثبت‌شده و صفحه‌های خوانده‌شدهٔ قرآن از این '
+                      'دستگاه پاک می‌شود و برنمی‌گردد.',
                     ),
                     actions: [
                       TextButton(
@@ -177,8 +179,7 @@ extension _MoreSettings on _SettingsBody {
                   ),
                 );
                 if (ok != true) return;
-                await journal.load();
-                await journal.clear();
+                await muhasaba.clearAll();
                 say('محاسبه‌ها پاک شد');
               },
             ),
@@ -190,49 +191,103 @@ extension _MoreSettings on _SettingsBody {
 
   Future<void> _importDialog(
     BuildContext context,
-    MuhasabaJournal journal,
+    MuhasabaSession muhasaba,
     void Function(String) say,
   ) async {
-    final text = TextEditingController();
+    final journal = muhasaba.journal;
     final raw = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('بازگردانی پشتیبان'),
-        content: TextField(
-          key: const ValueKey('muhasabaImportField'),
-          controller: text,
-          maxLines: 5,
-          textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(
-            hintText: 'متن پشتیبان را اینجا بچسبانید',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            key: const ValueKey('muhasabaImportConfirm'),
-            onPressed: () => Navigator.pop(ctx, text.text),
-            child: const Text('بازگردانی'),
-          ),
-        ],
-      ),
+      builder: (_) => const _ImportDialog(),
     );
-    text.dispose();
     if (raw == null || raw.trim().isEmpty) return;
-    await journal.load();
-    Object? json;
+    final Object? json;
     try {
       json = jsonDecode(raw);
-    } catch (_) {}
+    } on FormatException {
+      say('متن پشتیبان خوانا نیست؛ همهٔ آن را کپی کنید');
+      return;
+    }
+    await journal.load();
+    final catalog = muhasaba.catalog;
+    if (catalog == null) {
+      say('محاسبه هنوز آماده نیست؛ دوباره امتحان کنید');
+      return;
+    }
+    // Restoring replaces what is here; ask first when there is something.
+    if (!journal.isEmpty && context.mounted) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('جایگزینی محاسبه‌ها؟'),
+          content: const Text(
+            'روزهای ثبت‌شده روی این دستگاه با پشتیبان جایگزین می‌شود.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('انصراف'),
+            ),
+            TextButton(
+              key: const ValueKey('muhasabaImportReplace'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('جایگزین کن', style: TextStyle(color: c.danger)),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    final days = journal.importJson(json, catalog);
     say(
-      journal.importJson(json)
-          ? 'پشتیبان بازگردانده شد'
-          : 'این متن پشتیبان محاسبه نیست',
+      days == null
+          ? 'این متن پشتیبان محاسبه نیست'
+          : 'پشتیبان بازگردانده شد (${faDigits('$days')} روز)',
     );
   }
+}
+
+/// Paste box for a backup. Owns its controller, so the text field can
+/// still build while the dialog animates away.
+class _ImportDialog extends StatefulWidget {
+  const _ImportDialog();
+
+  @override
+  State<_ImportDialog> createState() => _ImportDialogState();
+}
+
+class _ImportDialogState extends State<_ImportDialog> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('بازگردانی پشتیبان'),
+    content: TextField(
+      key: const ValueKey('muhasabaImportField'),
+      controller: _text,
+      maxLines: 5,
+      textDirection: TextDirection.ltr,
+      decoration: const InputDecoration(
+        hintText: 'متن پشتیبان را اینجا بچسبانید',
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('انصراف'),
+      ),
+      TextButton(
+        key: const ValueKey('muhasabaImportConfirm'),
+        onPressed: () => Navigator.pop(context, _text.text),
+        child: const Text('بازگردانی'),
+      ),
+    ],
+  );
 }
 
 /// SET-02 Quran: reciter, text size, translation and tafsir (the same

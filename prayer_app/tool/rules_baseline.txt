@@ -1,5 +1,8 @@
 # Legacy files exempt from a rule in tool/check_rules.dart (spec 000 §12.3).
 # Format: <rule> <path>. Remove a line when you fix that file; never add new code here.
+calendar-days lib/core/moments/moment_engine.dart
+calendar-days lib/core/prayer_schedule.dart
+calendar-days lib/core/smart_zikr.dart
 color-roles lib/core/celestial_math.dart
 color-roles lib/ui/azkar/azkar_completion_dialog.dart
 color-roles lib/ui/azkar/azkar_list_view.dart

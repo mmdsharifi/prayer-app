@@ -2,6 +2,23 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-12 — M6 review fixes
+- Muhasaba auto counts are additive: `MuhasabaSession` keeps what each source showed (KV
+  `muhasaba.seen`, per calendar day) and adds only the growth to the current Muhasaba day
+  (`journal.addAuto`). So counts after maghrib land on the next day, delete-all isn't refilled,
+  and a source not read back yet (`tasbih.isLoaded`, `azkar.isRestored`, `reading.isLoaded`)
+  is skipped instead of read as 0. First run seeds "seen" from today's journal (no doubling).
+- Delete all = `MuhasabaSession.clearAll()` (journal + Quran reading log). Journal, reading
+  log and tasbih writes are chained on one Future (no stale write after a clear).
+- Import validates (real dates via `isIsoDate`, known deeds, counts capped), returns days or
+  null, asks before replacing existing data, and says bad JSON apart from a wrong shape.
+- Reminders: `_lastPlan` set only after the OS accepts; replans queued; web
+  (`onlyWhileOpen`) reschedules every replan so the hourly timer picks up new slots.
+- Dates: `addDays()` (calendar parts), never `add(Duration(days:))`. Quran pages count only
+  after the reader scrolled by hand (`savePosition(countPage:)`).
+- New rules in `tool/check_rules.dart`: `calendar-days`, `no-milestone-text`,
+  `ordered-writes` (legacy `calendar-days` files baselined).
+
 ## 2026-12-12 — M6 Me, Muhasaba, reminders
 - Muhasaba core in `lib/core/muhasaba/`: `deeds.dart` (20 good, 15 to avoid from
   `assets/alamal/deeds.json`; points and their subtitles dropped, D-1), `muhasaba_journal.dart`

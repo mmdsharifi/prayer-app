@@ -402,5 +402,47 @@ void main() {
       expect(journal.dates, isEmpty);
       _session.dispose();
     });
+
+    testWidgets('SET-02 import asks before replacing and says what it did', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/me/settings');
+      await _until(tester, find.byKey(const ValueKey('muhasabaImport')));
+      final m = _session.muhasaba;
+      await _await(tester, m.load(_session.data!));
+      final journal = m.journal;
+      journal.markReviewed('2026-12-01');
+      Future<void> paste(String text) async {
+        final b = find.byKey(const ValueKey('muhasabaImport'));
+        await tester.ensureVisible(b);
+        await tester.tap(b);
+        await _settle(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('muhasabaImportField')),
+          text,
+        );
+        await tester.tap(find.byKey(const ValueKey('muhasabaImportConfirm')));
+        await _settle(tester);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await _settle(tester);
+      }
+
+      await paste('{"days": ');
+      expect(find.textContaining('خوانا نیست'), findsOneWidget);
+      expect(journal.isReviewed('2026-12-01'), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+
+      await paste('{"days": {"2026-12-10": {"quran": 2}}}');
+      expect(find.byKey(const ValueKey('muhasabaImportReplace')), findsOne);
+      await tester.tap(find.byKey(const ValueKey('muhasabaImportReplace')));
+      await _settle(tester);
+      expect(journal.count('2026-12-10', 'quran'), 2);
+      expect(journal.isReviewed('2026-12-01'), isFalse);
+      expect(find.textContaining('بازگردانده شد'), findsOneWidget);
+      _session.dispose();
+    });
   });
 }

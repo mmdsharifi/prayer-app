@@ -53,9 +53,7 @@ class MuhasabaPage extends StatelessWidget {
   /// `yyyy-mm-dd`; null for today.
   final String? date;
   MuhasabaPage({super.key, String? date})
-    : date = date != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)
-          ? date
-          : null;
+    : date = date != null && isIsoDate(date) ? date : null;
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +256,7 @@ class _ReviewButton extends StatelessWidget {
         size: 18,
       ),
       label: Text(
-        done ? 'مرور امشب انجام شد · دوباره' : 'مرور شبانه',
+        done ? 'مرور امروز انجام شد · دوباره' : 'مرور شبانه',
         style: AppText.label,
       ),
     );

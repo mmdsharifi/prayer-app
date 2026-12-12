@@ -52,21 +52,32 @@ class ReminderScheduler extends ChangeNotifier {
     }
   }
 
+  /// Replans run one at a time, so two quick changes can't interleave
+  /// their cancel and schedule passes (a reminder just turned off firing).
+  Future<void> _queue = Future.value();
+
   /// Rebuilds the rolling window (NTF-02). Nothing is touched while every
   /// reminder is off and nothing was scheduled.
-  Future<void> replan() async {
+  Future<void> replan() => _queue = _queue.then((_) => _replan());
+
+  Future<void> _replan() async {
     final s = settings.value;
     final plan = s.reminders.isEmpty
         ? const <ReminderSlot>[]
         : planReminders(settings: s, now: clock(), timesOn: timesOn);
     if (plan.isEmpty && _lastPlan.isEmpty) return;
-    if (listEquals(_ids(plan), _ids(_lastPlan)) &&
+    // The web only holds timers for the next 24 h, so it reschedules on
+    // every replan; elsewhere an unchanged plan is left alone.
+    if (!notifier.onlyWhileOpen &&
+        listEquals(_ids(plan), _ids(_lastPlan)) &&
         listEquals(_times(plan), _times(_lastPlan))) {
       return;
     }
-    _lastPlan = plan;
     try {
       await notifier.schedule(plan);
+      // Only a plan the OS accepted counts as scheduled; after a failure
+      // the next replan tries again.
+      _lastPlan = plan;
     } catch (e) {
       debugPrint('reminders: scheduling failed ($e)');
     }

@@ -58,6 +58,10 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
   int _anchor = 0;
   AyahRef _current = const AyahRef(1, 1);
   bool _highlight = false;
+
+  /// The reader has scrolled by hand since opening; until then the page
+  /// shown is where they were sent, not one they read (MHS-02).
+  bool _userScrolled = false;
   Timer? _highlightTimer;
   final _scroll = ScrollController();
 
@@ -212,7 +216,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
     final e = entries[best];
     final ref = AyahRef(e.surah, e.isHeader ? 1 : e.ayah);
     if (_current != ref) setState(() => _current = ref);
-    _quran.savePosition(ref);
+    _quran.savePosition(ref, countPage: _userScrolled);
   }
 
   void _openSettings(bool isDark) =>
@@ -309,6 +313,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
       onNotification: (n) {
         if (n.direction != ScrollDirection.idle) {
           _userScrolledAt = DateTime.now();
+          _userScrolled = true;
         }
         return false;
       },

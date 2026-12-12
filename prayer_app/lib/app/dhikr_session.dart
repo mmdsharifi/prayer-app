@@ -196,15 +196,19 @@ class TasbihCounter extends ChangeNotifier {
     _changed();
   }
 
+  /// Writes run in order, so an older count can't land after a newer one.
+  Future<void> _writes = Future.value();
+
   void _changed() {
     notifyListeners();
-    _store().then(
-      (s) => s.setJson(storeKey, {
-        'date': _today,
-        'phrase': _phrase,
-        'target': _target,
-        'counts': Map<String, int>.of(_countsToday),
-      }),
-    );
+    final json = {
+      'date': _today,
+      'phrase': _phrase,
+      'target': _target,
+      'counts': Map<String, int>.of(_countsToday),
+    };
+    _writes = _writes
+        .then((_) async => (await _store()).setJson(storeKey, json))
+        .catchError((Object e) => debugPrint('tasbih: save failed ($e)'));
   }
 }

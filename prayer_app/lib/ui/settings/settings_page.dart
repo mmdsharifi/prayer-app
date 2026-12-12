@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/app_session.dart';
 import '../../core/app_settings.dart';
-import '../../core/muhasaba/muhasaba_journal.dart';
+import '../../app/muhasaba_session.dart';
 import '../../core/quran/quran.dart' show PackKind, QuranPrefs;
 import '../../core/quran/recitation.dart' show Reciter;
 import '../../core/prayer_cities.dart';
@@ -174,7 +174,9 @@ class _SettingsBody extends StatelessWidget {
                           _update(s.copyWith(showWeakNarrations: v)),
                     ),
                   ),
-                  _hint('اذکار و دعاهایی که سندشان ضعیف است با برچسب «ضعیف» نشان داده می‌شوند.'),
+                  _hint(
+                    'اذکار و دعاهایی که سندشان ضعیف است با برچسب «ضعیف» نشان داده می‌شوند.',
+                  ),
                   _row(
                     context,
                     label: 'ذخیرهٔ صوت اذکار پس از پخش',
@@ -185,7 +187,9 @@ class _SettingsBody extends StatelessWidget {
                       onChanged: (v) => _update(s.copyWith(saveDhikrAudio: v)),
                     ),
                   ),
-                  _hint('صوت هر ذکر پس از یک بار پخش روی دستگاه می‌ماند تا بعداً بدون اینترنت هم پخش شود.'),
+                  _hint(
+                    'صوت هر ذکر پس از یک بار پخش روی دستگاه می‌ماند تا بعداً بدون اینترنت هم پخش شود.',
+                  ),
                 ],
               ),
               ..._moreSections(context),
@@ -572,62 +576,61 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
       isDark: widget.isDark,
       title: 'انتخاب شهر',
       children: [
-                const SizedBox(height: Space.sm),
-                TextField(
-                  key: const ValueKey('citySearch'),
-                  style: AppText.body.c(c.textPrimary),
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'جستجوی شهر یا استان',
-                    hintStyle: AppText.body.c(c.textMuted),
-                    prefixIcon: Icon(
-                      CupertinoIcons.search,
-                      size: 16,
-                      color: c.textMuted,
-                    ),
-                    filled: true,
-                    fillColor: c.subtleFill,
-                    border: OutlineInputBorder(
-                      borderRadius: Radii.mdBr,
-                      borderSide: BorderSide.none,
-                    ),
+        const SizedBox(height: Space.sm),
+        TextField(
+          key: const ValueKey('citySearch'),
+          style: AppText.body.c(c.textPrimary),
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: 'جستجوی شهر یا استان',
+            hintStyle: AppText.body.c(c.textMuted),
+            prefixIcon: Icon(
+              CupertinoIcons.search,
+              size: 16,
+              color: c.textMuted,
+            ),
+            filled: true,
+            fillColor: c.subtleFill,
+            border: OutlineInputBorder(
+              borderRadius: Radii.mdBr,
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+        Flexible(
+          child: groups.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(Space.xxl),
+                  child: Text(
+                    'شهری پیدا نشد',
+                    textAlign: TextAlign.center,
+                    style: AppText.body.c(c.textMuted),
                   ),
-                ),
-                const SizedBox(height: Space.sm),
-                Flexible(
-                  child: groups.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(Space.xxl),
-                          child: Text(
-                            'شهری پیدا نشد',
-                            textAlign: TextAlign.center,
-                            style: AppText.body.c(c.textMuted),
-                          ),
-                        )
-                      : ListView(
-                          shrinkWrap: true,
-                          padding: const EdgeInsets.only(bottom: Space.lg),
-                          children: [
-                            for (final g in groups.entries) ...[
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  Space.xs,
-                                  Space.md,
-                                  Space.xs,
-                                  Space.xs,
-                                ),
-                                child: Text(
-                                  g.key,
-                                  style: AppText.sectionLabel.c(c.textMuted),
-                                ),
-                              ),
-                              for (final city in g.value)
-                                _cityTile(context, c, city),
-                            ],
-                          ],
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: Space.lg),
+                  children: [
+                    for (final g in groups.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Space.xs,
+                          Space.md,
+                          Space.xs,
+                          Space.xs,
                         ),
+                        child: Text(
+                          g.key,
+                          style: AppText.sectionLabel.c(c.textMuted),
+                        ),
+                      ),
+                      for (final city in g.value) _cityTile(context, c, city),
+                    ],
+                  ],
                 ),
+        ),
       ],
     );
   }
@@ -804,7 +807,12 @@ class _TimeZoneSheet extends StatelessWidget {
     final c = AppColors.of(isDark);
     final deviceOffset = DateTime.now().timeZoneOffset.inMinutes;
     Widget label(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(Space.xs, Space.md, Space.xs, Space.xs),
+      padding: const EdgeInsets.fromLTRB(
+        Space.xs,
+        Space.md,
+        Space.xs,
+        Space.xs,
+      ),
       child: Text(t, style: AppText.sectionLabel.c(c.textMuted)),
     );
     return _PickerSheetFrame(

@@ -88,7 +88,7 @@ class MeTab extends StatelessWidget {
                   'meHabits',
                   CupertinoIcons.flame,
                   'عادت‌ها',
-                  'به‌زودی · M9',
+                  'به‌زودی',
                   null,
                 ),
               ],

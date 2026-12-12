@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_settings.dart' show AppClock;
-import '../core/muhasaba/muhasaba_journal.dart' show isoDate;
+import '../core/muhasaba/muhasaba_journal.dart' show addDays, isoDate;
 import '../data/kv_store.dart';
 
 /// Mushaf pages read per day: `{date: [page]}`. Feeds Muhasaba's Quran
@@ -16,6 +16,11 @@ class ReadingLog extends ChangeNotifier {
 
   final Map<String, Set<int>> _days = {};
   Future<void>? _loading;
+  bool _loaded = false;
+  bool get isLoaded => _loaded;
+
+  /// Writes run in order, so an older copy can't land after a newer one.
+  Future<void> _writes = Future.value();
 
   Future<void> load() => _loading ??= _load();
 
@@ -31,7 +36,17 @@ class ReadingLog extends ChangeNotifier {
         }
       }
     }
+    _loaded = true;
     notifyListeners();
+  }
+
+  void _save() {
+    final json = {
+      for (final e in _days.entries) e.key: e.value.toList()..sort(),
+    };
+    _writes = _writes
+        .then((_) async => (await _store()).setJson(storageKey, json))
+        .catchError((Object e) => debugPrint('reading log: save failed ($e)'));
   }
 
   String get _today => isoDate(clock());
@@ -41,12 +56,20 @@ class ReadingLog extends ChangeNotifier {
     await load();
     final day = _days.putIfAbsent(_today, () => {});
     if (!day.add(page)) return;
-    final cutoff = isoDate(clock().subtract(const Duration(days: _keepDays)));
+    final cutoff = isoDate(addDays(clock(), -_keepDays));
     _days.removeWhere((d, _) => d.compareTo(cutoff) < 0);
     notifyListeners();
-    await (await _store()).setJson(storageKey, {
-      for (final e in _days.entries) e.key: e.value.toList()..sort(),
-    });
+    _save();
+    await _writes;
+  }
+
+  /// Forgets every day read (Muhasaba's delete all, MHS-07).
+  Future<void> clear() async {
+    await load();
+    _days.clear();
+    notifyListeners();
+    _save();
+    await _writes;
   }
 
   int pagesOn(String date) => _days[date]?.length ?? 0;
@@ -56,11 +79,11 @@ class ReadingLog extends ChangeNotifier {
   /// yet), with at least one page read.
   int get streak {
     var d = clock();
-    if (pagesOn(isoDate(d)) == 0) d = d.subtract(const Duration(days: 1));
+    if (pagesOn(isoDate(d)) == 0) d = addDays(d, -1);
     var n = 0;
     while (pagesOn(isoDate(d)) > 0) {
       n++;
-      d = d.subtract(const Duration(days: 1));
+      d = addDays(d, -1);
     }
     return n;
   }

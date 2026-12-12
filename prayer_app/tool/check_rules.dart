@@ -22,6 +22,16 @@ final _uiImport = RegExp(
 final _rawDuration = RegExp(r'Duration\(\s*(milliseconds|seconds):');
 final _rawColor = RegExp(r'\bColor\(0x[0-9A-Fa-f]{8}\)');
 final _emptyCatch = RegExp(r'catch\s*\([^)]*\)\s*\{\s*\}');
+// Day arithmetic on a DateTime: `d.add(Duration(days: n))` is 23 or 25 h
+// across a daylight-saving change. Use `addDays` (muhasaba_journal.dart).
+final _durationDays = RegExp(
+  r'\.(add|subtract)\(\s*(const\s+)?Duration\(\s*days:',
+);
+// A milestone tag ("M9") inside a string the user can see.
+final _milestone = RegExp(r"""['"][^'"]*\bM\d{1,2}\b[^'"]*['"]""");
+// A fire-and-forget write: two of them can land out of order. Chain writes
+// on one Future instead.
+final _unorderedWrite = RegExp(r'_store\(\)\.then\(');
 final _featureImport = RegExp(r'''import\s+['"](?:\.\./)+features/([a-z_]+)/''');
 
 void main() {
@@ -42,6 +52,8 @@ void main() {
     final lines = entity.readAsLinesSync();
     final inDesign = path.startsWith('lib/ui/design/');
     final inCore = path.startsWith('lib/core/');
+    final userFacing =
+        path.startsWith('lib/features/') || path.startsWith('lib/ui/');
     final feature = RegExp(r'^lib/features/([a-z_]+)/').firstMatch(path)?.group(1);
 
     for (var i = 0; i < lines.length; i++) {
@@ -61,6 +73,12 @@ void main() {
       check('color-roles', !inDesign && _rawColor.hasMatch(l));
       // Errors are values: never swallow them silently.
       check('no-empty-catch', _emptyCatch.hasMatch(l));
+      // Calendar days are built from the date's parts, never 24 h steps.
+      check('calendar-days', _durationDays.hasMatch(l));
+      // Plans and milestones are not product text.
+      check('no-milestone-text', userFacing && _milestone.hasMatch(l));
+      // Saved state is written in order.
+      check('ordered-writes', _unorderedWrite.hasMatch(l));
       // Features never import each other (navigate through routes).
       final imported = _featureImport.firstMatch(l)?.group(1);
       check('feature-isolation', feature != null && imported != null && imported != feature);

@@ -91,7 +91,11 @@ class AzkarController extends ChangeNotifier {
   /// Restores progress saved by [toJson] if it is from today.
   void restore(Object? json) {
     _syncDateKey();
-    if (json is! Map || json['date'] != _activeDateKey) return;
+    _restored = true;
+    if (json is! Map || json['date'] != _activeDateKey) {
+      notifyListeners();
+      return;
+    }
     final counts = json['counts'];
     if (counts is Map) {
       for (final e in counts.entries) {
@@ -107,6 +111,11 @@ class AzkarController extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  bool _restored = false;
+
+  /// Saved progress has been read back ([restore]), so the counts are real.
+  bool get isRestored => _restored;
 
   String get activeCategory => _activeCategory;
   bool get isStoryMode => _isStoryMode;
@@ -129,7 +138,8 @@ class AzkarController extends ChangeNotifier {
 
   /// Number of recitations needed to count [item] as done. The two tahlil
   /// items are counted as complete after 10 even though their target is 100.
-  static int requiredCountFor(DhikrItem item) => _requiredFor(item.id, item.count);
+  static int requiredCountFor(DhikrItem item) =>
+      _requiredFor(item.id, item.count);
 
   static int _requiredFor(String id, int count) =>
       (id == 'm_tahlil_100' || id == 'e_tahlil_100') ? 10 : count;
@@ -299,7 +309,9 @@ class AzkarController extends ChangeNotifier {
       final curIdx = _storyIndex;
       _advanceTimer?.cancel();
       _advanceTimer = Timer(const Duration(milliseconds: 320), () {
-        if (_isStoryMode && _storyIndex == curIdx && isDhikrCompleted(item.id, item.count)) {
+        if (_isStoryMode &&
+            _storyIndex == curIdx &&
+            isDhikrCompleted(item.id, item.count)) {
           nextStory();
         }
       });
@@ -381,7 +393,8 @@ class AzkarController extends ChangeNotifier {
       final hrs = remainingDuration.inHours;
       final mins = remainingDuration.inMinutes % 60;
       if (hrs > 0 && mins > 0) {
-        timeRemainingText = '${faDigits('$hrs')} ساعت و ${faDigits('$mins')} دقیقه';
+        timeRemainingText =
+            '${faDigits('$hrs')} ساعت و ${faDigits('$mins')} دقیقه';
       } else if (hrs > 0) {
         timeRemainingText = '${faDigits('$hrs')} ساعت';
       } else {
@@ -398,27 +411,34 @@ class AzkarController extends ChangeNotifier {
 
     if (isDone) {
       statusTitle = 'الحمدلله تمام $catLabel را خوانده‌اید 🌟';
-      countSummary = '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
-      statusSubtitle = 'تمام ${faDigits('${counts.total}')} ذکر با موفقیت قرائت شد';
+      countSummary =
+          '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
+      statusSubtitle =
+          'تمام ${faDigits('${counts.total}')} ذکر با موفقیت قرائت شد';
     } else if (counts.completed == 0) {
       statusTitle = 'هنوز $catLabel را نخوانده‌اید';
       countSummary = null;
       if (remainingDuration != null) {
         statusSubtitle = '$timeRemainingText تا $targetName فرصت باقی است';
       } else if (isPastTarget) {
-        statusSubtitle = 'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
+        statusSubtitle =
+            'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
       } else {
-        statusSubtitle = 'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
+        statusSubtitle =
+            'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
       }
     } else {
       statusTitle = '${faDigits('$pctInt')}٪ از $catLabel را خوانده‌اید';
-      countSummary = '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
+      countSummary =
+          '(${faDigits('${counts.completed}')} از ${faDigits('${counts.total}')} ذکر)';
       if (remainingDuration != null) {
         statusSubtitle = '$timeRemainingText تا $targetName فرصت باقی است';
       } else if (isPastTarget) {
-        statusSubtitle = 'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
+        statusSubtitle =
+            'وقت بافضیلت $targetName سپری شده، اما هنوز فرصت خواندن $catLabel باقی است';
       } else {
-        statusSubtitle = 'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
+        statusSubtitle =
+            'فرصت قرائت ${faDigits('${counts.total}')} ذکر پرفضیلت';
       }
     }
 
@@ -456,4 +476,3 @@ class AzkarProgressInfo {
     required this.isCompleted,
   });
 }
-
