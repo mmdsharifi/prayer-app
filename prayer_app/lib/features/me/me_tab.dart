@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_session.dart';
+import '../../core/app_settings.dart' show AppClock;
+import '../../core/prayer_schedule.dart' show faDigits;
 import '../../ui/design/design_system.dart';
 import '../../ui/settings/settings_page.dart';
 import '../../ui/shell/tab_scaffold.dart';
@@ -54,6 +56,8 @@ class MeTab extends StatelessWidget {
           Space.xxxl,
         ),
         children: [
+          const MeHeader(),
+          const SizedBox(height: Space.cardGap),
           LiquidGlassCard(
             isDark: isDark,
             padding: const EdgeInsets.symmetric(vertical: Space.xs),
@@ -70,8 +74,8 @@ class MeTab extends StatelessWidget {
                   'meMuhasaba',
                   CupertinoIcons.moon_stars,
                   'محاسبهٔ اعمال',
-                  'به‌زودی · M6',
-                  null,
+                  'مرور روزانه، فقط روی همین دستگاه',
+                  () => context.go('/me/muhasaba'),
                 ),
                 row(
                   'meBookmarks',
@@ -107,6 +111,80 @@ class MeSettingsPage extends StatelessWidget {
       controller: session.settings,
       catalog: session.catalog,
       isDark: session.isDark(context),
+    );
+  }
+}
+
+/// Greeting by time of day for [now] (ME-01).
+String greetingFor(DateTime now) {
+  final h = now.hour;
+  if (h >= 4 && h < 12) return 'صبح بخیر';
+  if (h >= 12 && h < 17) return 'روز بخیر';
+  if (h >= 17 && h < 20) return 'عصر بخیر';
+  return 'شب بخیر';
+}
+
+/// ME-01: a greeting and two small stats. No badges, no leaderboards.
+class MeHeader extends StatelessWidget {
+  const MeHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.of(context);
+    final isDark = session.isDark(context);
+    final c = AppColors.of(isDark);
+    final reading = session.quran.reading..load();
+    final journal = session.muhasaba.journal..load();
+    return ListenableBuilder(
+      listenable: Listenable.merge([reading, journal]),
+      builder: (context, _) {
+        Widget stat(String key, IconData icon, int n, String label) => Expanded(
+          child: Row(
+            key: ValueKey(key),
+            children: [
+              Icon(icon, size: 18, color: c.accent),
+              const SizedBox(width: Space.xs),
+              Flexible(
+                child: Text(
+                  '${faDigits('$n')} $label',
+                  style: AppText.label.c(c.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        );
+        return LiquidGlassCard(
+          isDark: isDark,
+          borderRadius: Radii.cardBr,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                greetingFor(AppClock.now()),
+                key: const ValueKey('meGreeting'),
+                style: AppText.title.c(c.textPrimary),
+              ),
+              const SizedBox(height: Space.md),
+              Row(
+                children: [
+                  stat(
+                    'meReadingStreak',
+                    CupertinoIcons.book,
+                    reading.streak,
+                    'روز پیاپی تلاوت',
+                  ),
+                  stat(
+                    'meDaysReviewed',
+                    CupertinoIcons.moon_stars,
+                    journal.reviewedDays,
+                    'شب مرور',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

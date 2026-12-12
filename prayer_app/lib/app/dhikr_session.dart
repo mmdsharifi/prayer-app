@@ -132,6 +132,9 @@ class TasbihCounter extends ChangeNotifier {
   /// Today's count for [phrase].
   int countOf(String phrase) => _countsToday[phrase] ?? 0;
 
+  /// Today's count for every phrase (Muhasaba's dhikr counts, MHS-02).
+  Map<String, int> get todayCounts => Map.unmodifiable(_countsToday);
+
   /// Rounds of [target] finished for the current phrase.
   int get rounds => _target > 0 ? count ~/ _target : 0;
 

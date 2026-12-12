@@ -25,6 +25,28 @@ String formatUtcOffset(int minutes) {
   return 'UTC$sign${m ~/ 60}${mm == 0 ? '' : ':${mm.toString().padLeft(2, '0')}'}';
 }
 
+/// When a Muhasaba day closes (MHS-06).
+enum DayBoundary {
+  midnight('نیمه‌شب'),
+  maghrib('مغرب (روز اسلامی)');
+
+  final String labelFa;
+  const DayBoundary(this.labelFa);
+}
+
+/// The local reminders a user can turn on (NTF-01). All are off by default.
+enum ReminderKind {
+  muhasaba('مرور شبانهٔ محاسبه', 'پس از عشا'),
+  morning('اذکار صبح', 'ربع ساعت پس از اذان صبح'),
+  evening('اذکار عصر', 'ربع ساعت پس از اذان عصر'),
+  kahf('سورهٔ کهف و صلوات', 'پنجشنبه هنگام مغرب'),
+  duha('نماز ضحی', 'بیست دقیقه پس از طلوع آفتاب');
+
+  final String labelFa;
+  final String whenFa;
+  const ReminderKind(this.labelFa, this.whenFa);
+}
+
 @immutable
 class AppSettings {
   /// A [PrayerCity.id] from the bundled catalog.
@@ -44,6 +66,15 @@ class AppSettings {
   /// so it plays offline next time. On by default.
   final bool saveDhikrAudio;
 
+  /// When the Muhasaba day closes (MHS-06); midnight by default.
+  final DayBoundary dayBoundary;
+
+  /// Minutes after isha for the evening review reminder (MHS-04).
+  final int reviewMinutesAfterIsha;
+
+  /// Reminders the user turned on (NTF-01).
+  final Set<ReminderKind> reminders;
+
   const AppSettings({
     this.cityId = 22,
     this.utcOffsetMinutes = iranUtcOffsetMinutes,
@@ -51,6 +82,9 @@ class AppSettings {
     this.themeMode = AppThemeMode.system,
     this.showWeakNarrations = false,
     this.saveDhikrAudio = true,
+    this.dayBoundary = DayBoundary.midnight,
+    this.reviewMinutesAfterIsha = 60,
+    this.reminders = const {},
   });
 
   static const defaults = AppSettings();
@@ -62,6 +96,9 @@ class AppSettings {
     AppThemeMode? themeMode,
     bool? showWeakNarrations,
     bool? saveDhikrAudio,
+    DayBoundary? dayBoundary,
+    int? reviewMinutesAfterIsha,
+    Set<ReminderKind>? reminders,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     utcOffsetMinutes: utcOffsetMinutes != null
@@ -71,6 +108,10 @@ class AppSettings {
     themeMode: themeMode ?? this.themeMode,
     showWeakNarrations: showWeakNarrations ?? this.showWeakNarrations,
     saveDhikrAudio: saveDhikrAudio ?? this.saveDhikrAudio,
+    dayBoundary: dayBoundary ?? this.dayBoundary,
+    reviewMinutesAfterIsha:
+        reviewMinutesAfterIsha ?? this.reviewMinutesAfterIsha,
+    reminders: reminders ?? this.reminders,
   );
 
   Map<String, dynamic> toJson() => {
@@ -80,6 +121,12 @@ class AppSettings {
     'themeMode': themeMode.name,
     'showWeakNarrations': showWeakNarrations,
     'saveDhikrAudio': saveDhikrAudio,
+    'dayBoundary': dayBoundary.name,
+    'reviewMinutesAfterIsha': reviewMinutesAfterIsha,
+    'reminders': [
+      for (final r in ReminderKind.values)
+        if (reminders.contains(r)) r.name,
+    ],
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) {
@@ -102,6 +149,16 @@ class AppSettings {
       ),
       showWeakNarrations: j['showWeakNarrations'] == true,
       saveDhikrAudio: j['saveDhikrAudio'] != false,
+      dayBoundary:
+          DayBoundary.values.asNameMap()[j['dayBoundary']] ?? d.dayBoundary,
+      reviewMinutesAfterIsha:
+          ((j['reviewMinutesAfterIsha'] as num?)?.toInt() ??
+                  d.reviewMinutesAfterIsha)
+              .clamp(0, 240),
+      reminders: {
+        for (final n in (j['reminders'] as List?) ?? const [])
+          ?ReminderKind.values.asNameMap()[n],
+      },
     );
   }
 
@@ -183,6 +240,28 @@ class AppClock {
   static int? _offsetMinutes = iranUtcOffsetMinutes;
 
   static void configure(AppSettings s) => _offsetMinutes = s.utcOffsetMinutes;
+
+  /// The real instant of [wall], a time in the app's clock (as [now] gives
+  /// and the prayer tables use). Scheduled reminders need it (NTF-02).
+  static DateTime toInstant(DateTime wall) {
+    final offset = _offsetMinutes;
+    if (offset == null) {
+      return DateTime(
+        wall.year,
+        wall.month,
+        wall.day,
+        wall.hour,
+        wall.minute,
+      ).toUtc();
+    }
+    return DateTime.utc(
+      wall.year,
+      wall.month,
+      wall.day,
+      wall.hour,
+      wall.minute,
+    ).subtract(Duration(minutes: offset));
+  }
 
   static DateTime now() {
     final offset = _offsetMinutes;

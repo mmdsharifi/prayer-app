@@ -15,11 +15,14 @@ import '../data/font_downloads.dart';
 import '../data/hadith_repository.dart';
 import '../data/media_controls.dart';
 import '../data/kv_store.dart';
+import '../data/notify/local_notifier.dart';
 import 'dhikr_audio.dart';
 import 'dhikr_session.dart';
 import '../data/quran_repository.dart';
 import '../platform/desktop_integration.dart';
 import 'hadith_session.dart';
+import 'muhasaba_session.dart';
+import 'reminder_scheduler.dart';
 import 'quran_session.dart';
 import 'recitation_session.dart';
 
@@ -42,7 +45,9 @@ class AppSession extends ChangeNotifier {
     AudioDownloads? audioDownloads,
     FontDownloads? fontDownloads,
     HadithRepository? hadithRepository,
-  }) : repository = repository ?? HttpIslamicDataRepository(),
+    LocalNotifier? notifier,
+  }) : _notifier = notifier ?? NoLocalNotifier(granted: false),
+       repository = repository ?? HttpIslamicDataRepository(),
        settings = settings ?? SettingsController(),
        _store = store,
        _quranRepository = quranRepository,
@@ -61,6 +66,15 @@ class AppSession extends ChangeNotifier {
   KeyValueStore? get store => _store;
 
   final QuranRepository? _quranRepository;
+  final LocalNotifier _notifier;
+
+  /// Local reminders (NTF-*), replanned whenever the times change.
+  late final ReminderScheduler reminders = ReminderScheduler(
+    notifier: _notifier,
+    settings: settings,
+    timesOn: timesOn,
+    store: () async => _store ??= await _openStore(),
+  );
   final AudioEngine Function() _audioEngine;
   final MediaControls _mediaControls;
   final AudioDownloads? _audioDownloads;
@@ -108,6 +122,26 @@ class AppSession extends ChangeNotifier {
   late final BookmarkStore bookmarks = BookmarkStore(
     () async => _store ??= await _openStore(),
   );
+
+  /// The daily review (MHS-*); loads when Me or Muhasaba opens.
+  late final MuhasabaSession muhasaba = MuhasabaSession(
+    store: () async => _store ??= await _openStore(),
+    dhikr: dhikr,
+    reading: quran.reading,
+    settings: settings,
+    maghrib: () => timesOn(AppClock.now())['maghrib'],
+  );
+
+  /// Prayer times ("HH:mm", adjusted) on [day]'s date; empty before load.
+  Map<String, String> timesOn(DateTime day) {
+    final jt = jalaliToday(day);
+    final raw = _data?.times['${jt.month}-${jt.day}'];
+    return {
+      if (raw is Map)
+        for (final e in raw.entries)
+          if (e.value is String) '${e.key}': e.value as String,
+    };
+  }
 
   /// Bundled content as loaded; [data] is it with the chosen city's table and
   /// the user's adjustments applied.
@@ -158,6 +192,7 @@ class AppSession extends ChangeNotifier {
       catalog = results[1] as PrayerCityCatalog;
       await settings.load(catalog: catalog);
       await _loadCity(settings.value.cityId);
+      unawaited(reminders.start());
       _timer = Timer.periodic(tick, (_) {
         notifyListeners();
         _syncDesktop();
@@ -202,6 +237,7 @@ class AppSession extends ChangeNotifier {
     _appliedSettings = settings.value;
     _data = applyPrayerSettings(base, settings.value, _cityTimes);
     _syncDesktop();
+    unawaited(reminders.replan());
   }
 
   void _onSettingsChanged() {
@@ -237,6 +273,8 @@ class AppSession extends ChangeNotifier {
     quran.dispose();
     recitation.dispose();
     bookmarks.dispose();
+    muhasaba.dispose();
+    reminders.dispose();
     hadith.dispose();
     dhikr.dispose();
     dhikrAudio.dispose();

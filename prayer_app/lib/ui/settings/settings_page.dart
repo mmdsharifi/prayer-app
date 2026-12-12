@@ -1,13 +1,23 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../app/app_session.dart';
 import '../../core/app_settings.dart';
+import '../../core/muhasaba/muhasaba_journal.dart';
+import '../../core/quran/quran.dart' show PackKind, QuranPrefs;
+import '../../core/quran/recitation.dart' show Reciter;
 import '../../core/prayer_cities.dart';
 import '../../core/prayer_schedule.dart'
     show AppThemeMode, faDigits, prayerLabels;
 import '../design/design_system.dart';
 import '../shell/overlay_page_frame.dart';
 import '../widgets/glass_card.dart';
+
+part 'settings_more.dart';
 
 /// User-editable settings: city (from the bundled prayer-time tables), time
 /// zone, per-prayer adjustments and appearance. Every change is saved
@@ -178,6 +188,7 @@ class _SettingsBody extends StatelessWidget {
                   _hint('صوت هر ذکر پس از یک بار پخش روی دستگاه می‌ماند تا بعداً بدون اینترنت هم پخش شود.'),
                 ],
               ),
+              ..._moreSections(context),
               const SizedBox(height: Space.xl),
               Center(
                 child: TextButton.icon(

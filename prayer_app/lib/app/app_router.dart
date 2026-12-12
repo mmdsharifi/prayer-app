@@ -8,6 +8,7 @@ import '../features/hadith/hadith_feature.dart' deferred as hadith;
 import '../features/home/home_tab.dart';
 import '../features/me/bookmarks_page.dart';
 import '../features/me/me_tab.dart';
+import '../features/me/muhasaba_page.dart';
 import '../core/hadith/hadith.dart' show HadithCategory;
 import '../core/quran/quran.dart';
 import '../features/quran/quran_packs_page.dart';
@@ -190,6 +191,25 @@ GoRouter buildAppRouter({String initialLocation = '/', WidgetBuilder? home}) {
                     path: 'settings',
                     pageBuilder: (context, state) =>
                         _overlayPage(state, const MeSettingsPage()),
+                  ),
+                  GoRoute(
+                    path: 'muhasaba',
+                    pageBuilder: (context, state) =>
+                        _overlayPage(state, MuhasabaPage()),
+                    routes: [
+                      GoRoute(
+                        path: 'review',
+                        pageBuilder: (context, state) =>
+                            _overlayPage(state, const MuhasabaReviewPage()),
+                      ),
+                      GoRoute(
+                        path: ':date',
+                        pageBuilder: (context, state) => _overlayPage(
+                          state,
+                          MuhasabaPage(date: state.pathParameters['date']),
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'bookmarks',

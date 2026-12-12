@@ -2,6 +2,31 @@
 
 Short notes per milestone (spec 000 §9.5). Newest first.
 
+## 2026-12-12 — M6 Me, Muhasaba, reminders
+- Muhasaba core in `lib/core/muhasaba/`: `deeds.dart` (20 good, 15 to avoid from
+  `assets/alamal/deeds.json`; points and their subtitles dropped, D-1), `muhasaba_journal.dart`
+  (KV `muhasaba`: `{days: {date: {deedId: n}}, manual: {date: [id]}, reviewed: [date]}`),
+  `auto_fill.dart` (tasbih phrase → deed by folded opening words).
+- `app/muhasaba_session.dart` syncs known counts (MHS-02): morning/evening from the shared azkar
+  controller, Quran pages from `app/reading_log.dart` (KV `quran.read`, distinct pages per day,
+  written on every `savePosition`), dhikr from the free counter. A hand-set item keeps its number.
+  With the maghrib boundary, auto sync pauses from maghrib to midnight (sources are calendar days).
+- Screens (`features/me/muhasaba_page.dart`): `/me/muhasaba`, `/me/muhasaba/review`,
+  `/me/muhasaba/:date` (review route declared before `:date`). Week strip, 7/30-day bars, most
+  consistent deed, privacy line, evening review ending with Sayyid al-Istighfar (Bukhari 6306).
+- Me header (ME-01): greeting, reading streak, nights reviewed.
+- Settings (SET-02) in `ui/settings/settings_more.dart`, a `part` of the settings page so it
+  reuses `_section`/`_row`; hidden without `AppScope`, so the SET-01 tests are unchanged.
+  Export/import is a JSON copy via the clipboard; delete-all asks first.
+- Reminders: `core/reminders/reminder_plan.dart` (pure, 7-day window, ids kind×100+day),
+  `app/reminder_scheduler.dart` (replans in `_applySettings` and hourly), `data/notify/`
+  (`flutter_local_notifications` with UTC `TZDateTime` via `AppClock.toInstant` on iOS/Android;
+  browser Notification + timers on web, next 24 h only; stub elsewhere). It cancels only its own
+  ids. macOS is excluded: its AppDelegate owns the notification delegate for adhans.
+- Permission is asked only from the Muhasaba offer card or a settings switch (NTF-01).
+- Not done: Hijri correction setting (CAL-04, M7); notification action button and the gentler
+  reminders after 3 idle days (NTF-04…06, M8); Android build folder still absent.
+
 ## 2026-12-11 — M5 Dhikr tab
 - `core/dhikr/dhikr_library.dart` over `assets/dhikr/hisn.json` (132 Hisn chapters: Arabic and
   counts from the hisnmuslim.com API, Persian from its Persian edition, via `tool/extract_hisn.py`)

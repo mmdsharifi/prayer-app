@@ -7,6 +7,7 @@ import '../core/quran/quran_fonts.dart';
 import '../data/font_downloads.dart';
 import '../data/kv_store.dart';
 import '../data/quran_repository.dart';
+import 'reading_log.dart';
 
 /// Download state of one pack.
 class PackDownload {
@@ -34,6 +35,9 @@ class QuranSession extends ChangeNotifier {
     required Future<KeyValueStore> Function() store,
     this.fonts,
   }) : _store = store;
+
+  /// Pages read per day (MHS-02, ME-01).
+  late final ReadingLog reading = ReadingLog(_store);
 
   QuranMeta? meta;
   QuranText? text;
@@ -218,6 +222,8 @@ class QuranSession extends ChangeNotifier {
     if (r == position) return;
     position = r;
     notifyListeners();
+    final m = meta;
+    if (m != null) unawaited(reading.add(m.pageOf(r)));
     await (await _store()).setJson(_positionKey, r.toJson());
   }
 

@@ -400,10 +400,13 @@ Each feature lists its user stories, acceptance criteria (IDs) and test notes.
 
 ### 5.6 Muhasaba: daily self-review (MHS)
 Inspired by the HTML's «محاسبه اعمال روزانه». Private, local and gentle.
-- **MHS-01** **Today** screen: two groups, *Good deeds* (20 from HTML) and *To avoid* (7), each
-  with a −/+ stepper (or a check for once-a-day items such as morning adhkar, `max:1`).
+- **MHS-01** **Today** screen: two groups, *Good deeds* (20 from HTML) and *To avoid* (15), each
+  with a −/+ stepper (or a check for once-a-day items: morning and evening adhkar, duha, witr).
+  The HTML's points and "= n امتیاز" subtitles are not shown (D-1).
 - **MHS-02** Items fill automatically where the app knows: morning and evening adhkar done, Quran
-  pages read, dhikr counts. The user can always correct them.
+  pages read (distinct mushaf pages where the reader came to rest that day), dhikr counts (the free
+  counter's phrases, by their opening words). The user can always correct them; a corrected item
+  keeps the user's number for that day.
 - **MHS-03** Each item expands to show its ayah or hadith with translation and reference (from the
   HTML).
 - **MHS-04** **Evening review**: a reminder after isha (time configurable, default isha+60)
@@ -413,7 +416,8 @@ Inspired by the HTML's «محاسبه اعمال روزانه». Private, local 
   consistent deed". Data is stored per day: `{date: {deedId: count}}`, a richer format than the
   HTML's totals, so charts can recompute.
 - **MHS-06** A day closes at **maghrib** (Islamic day) or midnight, set in Settings; the default
-  is midnight for simplicity.
+  is midnight for simplicity. After maghrib the next day's record starts empty; the app's own
+  counts (calendar-day sources) fill it again from midnight.
 - **MHS-07** A privacy line is always visible: "Only on this device". Export and delete-all are in
   Settings.
 
@@ -430,13 +434,16 @@ Inspired by the HTML's «محاسبه اعمال روزانه». Private, local 
   reviewed). There are no badges or leaderboards.
 - **SET-01** Existing settings (city, time zone, adjustments, theme) move here unchanged. Their
   tests must keep passing.
-- **SET-02** New settings: notifications (§5.9), Hijri date correction (CAL-04), Quran (reciter, font size, translation, tafsir),
+- **SET-02** (M6: all but Hijri correction, which lands with CAL-04 in M7.) New settings: notifications (§5.9), Hijri date correction (CAL-04), Quran (reciter, font size, translation, tafsir),
   Muhasaba (day boundary, reminder time), data (export, import, delete all).
 
 ### 5.9 Notifications (NTF)
 - **NTF-01** Local notifications only (`flutter_local_notifications`): evening muhasaba, morning
   and evening adhkar, Friday Kahf, and optional Duha. All are off by default and asked for
-  in-context (the first time the user opens Muhasaba), not at launch.
+  in-context (the first time the user opens Muhasaba), not at launch. Anchors as in NTF-04
+  (fajr+15, asr+15, Thursday maghrib, sunrise+20; muhasaba at isha + the review time). iOS and
+  Android only: the macOS build keeps its native adhan notifications and their delegate, so the
+  settings say reminders aren't available there yet.
 - **NTF-02** Schedules are recomputed from prayer times for the next 7 days whenever city, time
   zone or adjustments change (iOS limits pending notifications to 64).
 - **NTF-04** **Adhkar reminders that start the adhkar:**
